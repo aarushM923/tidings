@@ -1,0 +1,11 @@
+{
+  "name": "tidings",
+  "private": true,
+  "description": "Repo-level tools. The mobile app has its own package.json in app/.",
+  "scripts": {
+    "supabase": "supabase"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}
