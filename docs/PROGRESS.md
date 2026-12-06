@@ -25,7 +25,7 @@
 
 1. Owner: gates H1 and H2 (accounts, keys, Docker, SEC contact email).
 2. Owner: start H3 (Twilio toll-free verification) and H4 (Apple and Google accounts).
-3. Push to GitHub and confirm CI is green.
+3. Done: pushed to github.com/aarushM923/tidings; CI is green (worker, app, Supabase, secret scan).
 4. Run `make dev` and open the app on the owner's phone with Expo Go.
 5. Then Phase 1: design system and static screens.
 
