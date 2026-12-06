@@ -1,0 +1,43 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# Worker data: price backfill (Parquet) and the SEC download cache
+worker/data/
+
+# Node and Expo
+node_modules/
+.expo/
+dist/
+web-build/
+app/ios/
+app/android/
+app/coverage/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# macOS
+.DS_Store
