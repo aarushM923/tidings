@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs before every commit: scans the staged changes for secrets such as API keys.
+# Turn it on once with:  git config core.hooksPath .githooks
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner || {
+    echo "gitleaks found something that looks like a secret. Remove it before committing."
+    exit 1
+  }
+else
+  echo "gitleaks is not installed, so the local secret scan was skipped (CI still runs it)."
+fi
