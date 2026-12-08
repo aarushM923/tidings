@@ -6,3 +6,8 @@ useDefault = true
 description = "Local Supabase publishable key: the same on every install of the Supabase CLI and only accepted by the local stack on 127.0.0.1, so it is not a secret."
 regexTarget = "match"
 regexes = ['''sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH''']
+
+[[allowlists]]
+description = "Made-up webhook secret in the delivery tests: base64 of the word testsecret."
+regexTarget = "match"
+regexes = ['''whsec_dGVzdHNlY3JldA==''']
