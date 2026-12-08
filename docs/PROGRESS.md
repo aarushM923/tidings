@@ -21,7 +21,7 @@
 - `docs/DATA_LICENSING.md` with the options table and a recommendation (gate H7).
 - `docs/GATES.md` with steps for H1 to H4 and the drafted Twilio toll-free verification text.
 
-### Phase 1: design system and static screens (waiting on gate H6)
+### Phase 1: design system and static screens (done, H6 approved 2026-12-08)
 
 - Theme tokens (`app/src/theme/`): the light and dark colors, type sizes and spacing from SPEC 12.3.
 - Components (`app/src/components/`): text, rules, rows, buttons, inputs, radio list,
@@ -48,8 +48,7 @@
    needs a website with the privacy policy and a screenshot of the text consent screen;
    both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
    for the owner. Neither blocks Phase 1.
-6. Owner: gate H6. Look at `docs/DESIGN_REVIEW.md` (or the app in Expo Go) and approve
-   or send changes.
+6. Done: gate H6, the owner approved the screens on 2026-12-08 after one design pass.
 7. Then Phase 2: database tables with row-level security, email code sign-in, the
    watchlist on real data. Needs the Supabase database password in `DATABASE_URL`.
 
