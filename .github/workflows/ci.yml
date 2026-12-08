@@ -59,6 +59,17 @@ jobs:
       # Starts only Postgres in Docker, applies every migration, then runs supabase/tests.
       - run: supabase db start
       - run: supabase test db
+      # The worker's database tests (plain SQL in tidings/db.py and tidings/store.py) run
+      # here, against the same freshly migrated database. They are skipped in the worker job.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: worker/pyproject.toml
+      - run: pip install -e ".[dev]"
+        working-directory: worker
+      - run: pytest -m integration -p no:cacheprovider
+        working-directory: worker
 
   secrets:
     runs-on: ubuntu-latest
