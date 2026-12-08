@@ -44,3 +44,6 @@ supabase/.temp/
 
 # Local preview settings for the editor
 /.claude/
+
+# Local working rules for the coding assistant; kept on this machine only
+CLAUDE.md
