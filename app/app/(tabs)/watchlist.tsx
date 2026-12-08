@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { AnalystBar } from '@/components/AnalystBar';
 import { Card, CardStack } from '@/components/Card';
 import { ChangeBadge } from '@/components/ChangeBadge';
 import { Screen } from '@/components/Screen';
@@ -16,7 +17,7 @@ import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
 import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
 import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
-import { useEvents, useNow, useQuotes } from '@/state/market';
+import { useAnalysts, useEvents, useNow, useQuotes } from '@/state/market';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
 
@@ -31,6 +32,7 @@ export default function Watchlist() {
   const [sort, setSort] = useState<SortMode>('move');
   const { data: quotes } = useQuotes(watchlist);
   const { data: events } = useEvents(watchlist);
+  const { data: analysts } = useAnalysts(watchlist);
   const symbols = sortSymbols(watchlist, quotes, sort);
   // The newest price time on screen, for the "as of" line.
   const asOf = Object.values(quotes).reduce<Date | undefined>(
@@ -57,6 +59,7 @@ export default function Watchlist() {
             const q = quotes[symbol];
             const name = nameFor(symbol) ?? symbol;
             const latest = latestFor(symbol, events);
+            const rating = analysts[symbol];
             return (
               <SwipeRow key={symbol} label={symbol} onRemove={() => remove(symbol)}>
                 <Card
@@ -94,6 +97,14 @@ export default function Watchlist() {
                         {` · ${formatAge(latest.occurredAt, now)}`}
                       </Txt>
                     </Txt>
+                  ) : null}
+                  {rating ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                      <AnalystBar counts={rating} width={56} />
+                      <Txt variant="small" tone="muted" numeric numberOfLines={1} style={{ flexShrink: 1 }}>
+                        Analysts {rating.buy} buy · {rating.hold} hold · {rating.sell} sell
+                      </Txt>
+                    </View>
                   ) : null}
                 </Card>
               </SwipeRow>

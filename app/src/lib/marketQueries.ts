@@ -16,7 +16,7 @@ import {
 } from './marketRows';
 import { supabase } from './supabase';
 
-import type { CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
+import type { AnalystCounts, CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
 
 const DAY_MS = 86_400_000;
 const EVENTS_DAYS = 30; // Updates and the Company timeline cover the last 30 days
@@ -99,6 +99,28 @@ export async function loadIntraday(symbol: string, days: number): Promise<Intrad
     .returns<IntradayRow[]>();
   if (error) throw error;
   return rowsToIntraday(data);
+}
+
+// The newest analyst counts for each symbol (for the watchlist cards). Counts arrive once a
+// month, so the last 120 days always hold the latest month.
+export async function loadAnalysts(symbols: string[]): Promise<Record<string, AnalystCounts>> {
+  if (symbols.length === 0) return {};
+  const { data, error } = await supabase()
+    .from('events')
+    .select(EVENT_COLUMNS)
+    .in('symbol', symbols)
+    .eq('kind', 'analyst_trend')
+    .gte('occurred_at', daysAgo(120))
+    .order('occurred_at', { ascending: false })
+    .limit(MAX_EVENTS)
+    .returns<EventRow[]>();
+  if (error) throw error;
+  const out: Record<string, AnalystCounts> = {};
+  for (const r of data) {
+    const counts = analystsFromEvent(r)?.thisMonth;
+    if (counts && !out[r.symbol]) out[r.symbol] = counts; // newest first, so keep the first
+  }
+  return out;
 }
 
 export async function loadSecurity(symbol: string): Promise<Security | null> {

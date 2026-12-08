@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { AnalystBar, buyShare } from '@/components/AnalystBar';
 import { Button } from '@/components/Button';
 import { Card, CardHeading, CardLine, CardStack, type CardTone } from '@/components/Card';
 import { ChangeBadge } from '@/components/ChangeBadge';
@@ -24,7 +25,7 @@ import { formatChangeMoney, formatCompactMoney, formatDate, formatPrice, formatT
 import { dayChange } from '@/lib/market';
 import { useCompany, useNow } from '@/state/market';
 import { useStore } from '@/state/store';
-import { fonts, space, useTheme } from '@/theme';
+import { fonts, space } from '@/theme';
 import type { AnalystCounts, Earnings, MarketEvent } from '@/types';
 
 const HOUR_LABELS: Record<NonNullable<Earnings['hour']>, string> = {
@@ -60,9 +61,13 @@ export default function Company() {
   // "AAPL · Information Technology", "INFY · ADR"; funds and ADRs have no sector.
   const subtitle = [symbol, sec?.kind === 'adr' ? 'ADR' : null, sec?.sector || null].filter(Boolean).join(' · ');
 
-  // Open on 1D when there are prices from today's session, else on 1M.
-  const day = useMemo(() => (q ? buildRange('1D', q, intraday, now) : null), [q, intraday, now]);
-  const range: Range = picked ?? (day && day.points.length >= 2 ? '1D' : '1M');
+  // Open on the first range that has a line to draw, in this order (1D during the day).
+  const opening = useMemo<Range>(() => {
+    if (!q) return '1M';
+    const order: Range[] = ['1D', '1M', '1Y', '1W'];
+    return order.find((x) => buildRange(x, q, intraday, now).points.length >= 2) ?? '1M';
+  }, [q, intraday, now]);
+  const range: Range = picked ?? opening;
   const r = useMemo(() => (q ? buildRange(range, q, intraday, now) : null), [q, intraday, now, range]);
   const markers = useMemo(() => (r ? markersFor(r.points, timeline, r.intraday) : []), [r, timeline]);
 
@@ -255,31 +260,17 @@ function EarningsCard({ e, now }: { e: Earnings; now: Date }) {
 
 // Buy, hold and sell as one bar split in three, with the counts printed under it.
 function AnalystsCard({ thisMonth: c, lastMonth: l }: { thisMonth: AnalystCounts; lastMonth: AnalystCounts }) {
-  const colors = useTheme();
-  const total = c.buy + c.hold + c.sell;
-  const buyShare = total > 0 ? Math.round((c.buy / total) * 100) : 0;
-  const parts: [number, string][] = [
-    [c.buy, colors.up],
-    [c.hold, colors.muted],
-    [c.sell, colors.down],
-  ];
   return (
     <Card style={HALF}>
       <Txt variant="small" tone="muted">
-        Analysts
+        Analyst ratings
       </Txt>
       <Txt variant="bodyStrong" numeric style={{ marginTop: 2 }}>
-        {buyShare}% say buy
+        {buyShare(c)}% rate it buy
       </Txt>
-      {total > 0 ? (
-        <View
-          accessible
-          accessibilityLabel={`${c.buy} buy, ${c.hold} hold, ${c.sell} sell`}
-          style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginVertical: 8, gap: 2 }}
-        >
-          {parts.map(([n, color], i) => (n > 0 ? <View key={i} style={{ flex: n, backgroundColor: color }} /> : null))}
-        </View>
-      ) : null}
+      <View style={{ marginVertical: 8 }}>
+        <AnalystBar counts={c} />
+      </View>
       <Txt variant="small" numeric>
         {c.buy} buy · {c.hold} hold · {c.sell} sell
       </Txt>

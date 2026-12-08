@@ -4,7 +4,7 @@
 
 ### Phase 0: scaffold and slow gates (done except H3 approval and H4)
 
-- Repo layout from SPEC 6, `CLAUDE.md` with the working rules, `SPEC.md` transcribed from the PDF.
+- Repo layout from SPEC 6, the working rules (kept locally since 2026-12-09, not in the repo), `SPEC.md` transcribed from the PDF.
 - `.env.example` with every variable name, `.gitignore` covering `.env` and worker data.
 - Worker package (`worker/`): Python 3.11 venv, CLI with every scheduled job
   (`python -m tidings <job>`), settings loader, log masking for emails and phones, NYSE

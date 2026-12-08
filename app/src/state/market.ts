@@ -12,7 +12,7 @@ import * as fake from '@/fake/market';
 import * as mq from '@/lib/marketQueries';
 import { newestFirst } from '@/lib/market';
 import { useStore } from '@/state/store';
-import type { CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
+import type { AnalystCounts, CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
 
 export type Loaded<T> = { data: T; loading: boolean; failed: boolean };
 
@@ -82,6 +82,27 @@ export function useQuotes(symbols: string[]): Loaded<Record<string, Quote>> {
     () => Object.fromEntries(symbols.flatMap((s) => (fake.quotes[s] ? [[s, fake.quotes[s]]] : []))),
     () => mq.loadQuotes(symbols, WATCHLIST_QUOTE_DAYS),
     NO_QUOTES,
+  );
+}
+
+const NO_ANALYSTS: Record<string, AnalystCounts> = {};
+
+// The latest analyst counts for each symbol that has them.
+export function useAnalysts(symbols: string[]): Loaded<Record<string, AnalystCounts>> {
+  const { remote } = useStore();
+  const key = [...symbols].sort().join(',');
+  return useLoad(
+    remote,
+    key,
+    () =>
+      Object.fromEntries(
+        symbols.flatMap((s) => {
+          const a = fake.details[s]?.analysts;
+          return a ? [[s, a.thisMonth]] : [];
+        }),
+      ),
+    () => mq.loadAnalysts(symbols),
+    NO_ANALYSTS,
   );
 }
 

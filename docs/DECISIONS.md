@@ -11,7 +11,7 @@ marks any change to the pre-registered Ideas rules (SPEC 11.3, 11.4).
 - Supabase CLI runs through npm (`npx supabase`, pinned in the root package.json). Reason: Homebrew is not installed; npm is.
 - Local Supabase needs Docker Desktop. Reason: `supabase start` runs Postgres in Docker. Added to gate H1.
 - Tests block every network connection except 127.0.0.1 (tests/conftest.py). Reason: SPEC 14, tests never call a real service; a missing fake should fail loudly.
-- `DELIVERY_MODE=console` by default plus `DELIVERY_ALLOWLIST`. Reason: CLAUDE.md says ask before messaging anyone but the owner; real sends need both switches.
+- `DELIVERY_MODE=console` by default plus `DELIVERY_ALLOWLIST`. Reason: the working rules say ask before messaging anyone but the owner; real sends need both switches.
 - Cron files wake the worker on wide UTC windows; `tidings/clock.py` decides in New York time with the NYSE calendar. Reason: SPEC 5 and 9.5, DST and holidays handled in code.
 - Logs pass through a scrub filter that masks any email or phone. Reason: SPEC 17, the repo and Actions logs are public.
 
@@ -129,6 +129,24 @@ this entry is what the app follows.
   latest quote. The tick now records each quote it reads (every 15 minutes) in a new table,
   `quotes_intraday`, and deletes rows older than 10 days. Until a stock has prices from more
   than one day, 1W uses daily closes. 1Y says "since <date>" until a year of closes exists.
-- `EventRow` is no longer used by any screen. It is left in place until the owner agrees to
-  delete it (CLAUDE.md asks before deleting files).
+- `EventRow` was replaced by `EventCard` everywhere and deleted (the owner left file
+  clean-up to judgment on 2026-12-09).
 - The Phase 1 screenshots in `docs/img/` show the old design.
+
+## Watchlist ratings, chart history and repo clean-up (2026-12-09)
+
+- The owner asked for a recommendation on each stock. The app does not give its own buy or
+  sell calls: that would be personal investment advice (SPEC 11.6 and the risk table in 15).
+  Each watchlist card instead shows the published analyst ratings for that stock (buy,
+  hold and sell counts with a small bar), the same for every reader, from Finnhub's monthly
+  counts that the Sunday sync already stores. The Company page shows the same with last
+  month's counts. The rules-based monthly Ideas (SPEC 11) stay the app's own research output.
+- Charts were empty on real data because only one daily close existed. The tick now fills a
+  year of daily closes from Tiingo for any watched stock with fewer than 200 closes, three
+  stocks per tick, never overwriting a stored close. `make backfill-prices` does all of them
+  at once. Tiingo's free plan is personal use only, which fits while the owner is the only
+  user; docs/DATA_LICENSING.md still decides the plan before invitees join.
+- The Company page opens on the first range that has at least two points (1D, 1M, 1Y, 1W)
+  instead of a blank chart.
+- The local working-rules file for the coding assistant is no longer in the repository; it
+  stays on the owner's machine and is ignored by git. Older commits still contain it.
