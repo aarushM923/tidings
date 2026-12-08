@@ -1,0 +1,16 @@
+<!-- Sign-in email. Supabase fills in {{ .Token }} with the 6-digit code (SPEC 12.1). -->
+<!-- Plain layout to match SPEC 10.3: serif heading, no images, no buttons. -->
+<html>
+  <body style="margin:0;padding:24px;background:#FAF8F3;color:#1B1B1A;font-family:Georgia,serif;">
+    <h1 style="font-size:22px;font-weight:600;margin:0 0 16px;">Your Tidings code</h1>
+    <p style="font-family:Helvetica,Arial,sans-serif;font-size:17px;line-height:24px;margin:0 0 8px;">
+      Enter this code in the app to sign in:
+    </p>
+    <p style="font-family:Helvetica,Arial,sans-serif;font-size:32px;letter-spacing:6px;font-weight:600;margin:8px 0 16px;">
+      {{ .Token }}
+    </p>
+    <p style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:21px;color:#5F5E5A;margin:0;">
+      It works for one hour. If you did not ask for it, you can ignore this email.
+    </p>
+  </body>
+</html>
