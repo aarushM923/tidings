@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 import { Txt } from './Txt';
 
@@ -51,7 +51,7 @@ export function SwipeRow({ children, onRemove, label }: { children: ReactNode; o
           accessibilityRole="button"
           accessibilityLabel={`Remove ${label}`}
           onPress={onRemove}
-          style={{ flex: 1, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}
+          style={{ flex: 1, backgroundColor: colors.ink, borderRadius: space.cardRadius, alignItems: 'center', justifyContent: 'center' }}
         >
           <Txt variant="secondaryStrong" style={{ color: colors.paper }}>
             Remove

@@ -1,15 +1,15 @@
-// Watchlist (SPEC 12.2): full-width rows with ticker, name, last price and day change,
-// and one line with the latest event and its age. Sort by biggest move or A to Z.
-// Swipe a row left to remove it.
+// Watchlist (SPEC 12.2, with the owner's design change of 2026-12-09): one card per stock
+// with ticker, name, a month of closes, last price and the day's change on a badge, and one
+// line with the latest event and its age. Sort by biggest move or A to Z. Swipe a card
+// left to remove it.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Change } from '@/components/Change';
-import { Rule } from '@/components/Rule';
+import { Card, CardStack } from '@/components/Card';
+import { ChangeBadge } from '@/components/ChangeBadge';
 import { Screen } from '@/components/Screen';
-import { Row } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
 import { Sparkline } from '@/components/Sparkline';
 import { SwipeRow } from '@/components/SwipeRow';
@@ -52,14 +52,14 @@ export default function Watchlist() {
       ) : (
         <>
           <Segmented options={SORTS} value={sort} onChange={setSort} accessibilityLabel="Sort" />
-          <Rule />
+          <CardStack style={{ paddingTop: 8 }}>
           {symbols.map((symbol) => {
             const q = quotes[symbol];
             const name = nameFor(symbol) ?? symbol;
             const latest = latestFor(symbol, events);
             return (
               <SwipeRow key={symbol} label={symbol} onRemove={() => remove(symbol)}>
-                <Row
+                <Card
                   onPress={() => router.push({ pathname: '/company/[symbol]', params: { symbol } })}
                   accessibilityLabel={`${symbol}, ${name}`}
                 >
@@ -80,28 +80,31 @@ export default function Watchlist() {
                           <Txt numeric variant="bodyStrong">
                             {formatPrice(q.close)}
                           </Txt>
-                          <Change fraction={dayChange(q)} />
+                          <View style={{ marginTop: 2 }}>
+                            <ChangeBadge fraction={dayChange(q)} variant="small" />
+                          </View>
                         </View>
                       </>
                     ) : null}
                   </View>
                   {latest ? (
-                    <Txt variant="secondary" numberOfLines={1} style={{ marginTop: 6 }}>
+                    <Txt variant="secondary" numberOfLines={1} style={{ marginTop: 10 }}>
                       {latest.title}
                       <Txt variant="secondary" tone="muted">
                         {` · ${formatAge(latest.occurredAt, now)}`}
                       </Txt>
                     </Txt>
                   ) : null}
-                </Row>
+                </Card>
               </SwipeRow>
             );
           })}
+          </CardStack>
           {asOf ? (
             <View style={{ paddingHorizontal: space.side, paddingTop: 12 }}>
               <Txt variant="small" tone="muted">
-                Prices as of {formatTime(asOf)} ET. Lines show the last month. Swipe a row left to
-                remove it.
+                Prices as of {formatTime(asOf)} ET. Lines show the last month. Swipe a card left
+                to remove it.
               </Txt>
             </View>
           ) : null}

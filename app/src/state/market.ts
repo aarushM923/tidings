@@ -12,12 +12,13 @@ import * as fake from '@/fake/market';
 import * as mq from '@/lib/marketQueries';
 import { newestFirst } from '@/lib/market';
 import { useStore } from '@/state/store';
-import type { CompanyDetail, MarketEvent, Quote, Security } from '@/types';
+import type { CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
 
 export type Loaded<T> = { data: T; loading: boolean; failed: boolean };
 
 const WATCHLIST_QUOTE_DAYS = 40; // enough for the one-month line on each watchlist row
 const COMPANY_QUOTE_DAYS = 370; // one year for the 1Y chart
+const INTRADAY_DAYS = 10; // the worker keeps 10 days of 15-minute prices
 
 // "Now" for ages and day headings: the fixed sample time in sample mode.
 export function useNow(): Date {
@@ -106,6 +107,7 @@ export function useEvent(id: string): Loaded<EventPage> {
 export type CompanyPage = {
   security: Security | null;
   quote: Quote | null;
+  intraday: IntradayPoint[]; // 15-minute prices for the 1D and 1W charts
   events: MarketEvent[];
   detail: CompanyDetail | null;
 };
@@ -118,18 +120,20 @@ export function useCompany(symbol: string): Loaded<CompanyPage> {
     () => ({
       security: fake.securityFor(symbol) ?? null,
       quote: fake.quotes[symbol] ?? null,
+      intraday: fake.intraday(symbol),
       events: newestFirst(fake.events.filter((e) => e.symbol === symbol)),
       detail: fake.details[symbol] ?? null,
     }),
     async () => {
-      const [security, quotes, events, detail] = await Promise.all([
+      const [security, quotes, intraday, events, detail] = await Promise.all([
         mq.loadSecurity(symbol),
         mq.loadQuotes([symbol], COMPANY_QUOTE_DAYS),
+        mq.loadIntraday(symbol, INTRADAY_DAYS),
         mq.loadEvents([symbol]),
         mq.loadCompanyDetail(symbol),
       ]);
-      return { security, quote: quotes[symbol] ?? null, events, detail };
+      return { security, quote: quotes[symbol] ?? null, intraday, events, detail };
     },
-    { security: null, quote: null, events: [], detail: null },
+    { security: null, quote: null, intraday: [], events: [], detail: null },
   );
 }

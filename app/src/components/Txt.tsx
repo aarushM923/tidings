@@ -4,7 +4,7 @@ import { Text, type TextProps } from 'react-native';
 
 import { type Palette, type TypeVariant, type, useTheme } from '@/theme';
 
-type Tone = 'ink' | 'muted' | 'accent' | 'up' | 'down' | 'onAccent';
+type Tone = 'ink' | 'muted' | 'accent' | 'up' | 'down' | 'onAccent' | 'onFill';
 
 type Props = TextProps & {
   variant?: TypeVariant;

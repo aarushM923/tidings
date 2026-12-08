@@ -29,6 +29,9 @@ export type TypeVariant = keyof typeof type;
 export const space = {
   side: 16, // left and right screen margin
   touch: 44, // minimum height of anything tappable
-  radius: 6, // corner radius, buttons and inputs only
+  radius: 6, // corner radius of buttons and inputs
+  cardRadius: 14, // corner radius of cards
+  cardPad: 14, // padding inside a card
+  gap: 10, // space between cards
   rule: 1, // divider thickness in points
 } as const;

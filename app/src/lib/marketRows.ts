@@ -5,7 +5,7 @@
 //   { "sources": [{name, url}], "numbers": [{label, value}], ...kind-specific fields }
 // Insider events add role, side, value (dollars, as a string) and plan_10b5_1. Analyst
 // events add this_month and last_month counts.
-import type { AnalystCounts, Earnings, EventKind, InsiderTrade, MarketEvent, Quote, Source } from '@/types';
+import type { AnalystCounts, Earnings, EventKind, InsiderTrade, IntradayPoint, MarketEvent, Quote, Source } from '@/types';
 
 export type EventRow = {
   id: string;
@@ -25,6 +25,18 @@ export type QuoteRow = {
   prev_close: number | string | null;
   fetched_at: string;
 };
+
+export type IntradayRow = { at: string; price: number | string };
+
+// Rows of quotes_intraday as chart points, oldest first; rows without a price are skipped.
+export function rowsToIntraday(rows: IntradayRow[]): IntradayPoint[] {
+  return rows
+    .flatMap((r) => {
+      const price = num(r.price);
+      return price === null ? [] : [{ at: new Date(r.at), price }];
+    })
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+}
 
 export type EarningsRow = {
   report_date: string;

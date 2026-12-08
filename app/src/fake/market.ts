@@ -1,6 +1,6 @@
 // SAMPLE DATA for Phase 1 design work. None of these prices, events or filings are real.
 // Phase 2 and 3 replace this file with reads from Supabase.
-import type { CompanyDetail, MarketEvent, Quote, Security } from '@/types';
+import type { CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
 
 // A fixed "now" so every screenshot shows the same ages and day headings:
 // Tuesday Dec 8, 2026, 4:30 PM in New York.
@@ -98,6 +98,31 @@ export const quotes: Record<string, Quote> = Object.fromEntries(
     { symbol, close, prevClose, asOf: CLOSE, history: history(symbol, close, prevClose) },
   ]),
 );
+
+// Sample 15-minute prices for the last 5 trading days (1D and 1W charts). Each day runs
+// from 9:30 AM to 4:00 PM New York time, starting at the day before's close and ending at
+// that day's close, with seeded wiggles in between that fade to zero at both ends.
+export function intraday(symbol: string): IntradayPoint[] {
+  const q = quotes[symbol];
+  if (!q) return [];
+  const rand = seeded([...symbol].reduce((s, c) => s * 17 + c.charCodeAt(0), 3));
+  const days = q.history.slice(-6);
+  const out: IntradayPoint[] = [];
+  for (let d = 1; d < days.length; d++) {
+    const open = days[d - 1]!.close;
+    const close = days[d]!.close;
+    const steps = 26; // 9:30 to 4:00 in 15-minute steps
+    let wiggle = 0;
+    for (let k = 0; k <= steps; k++) {
+      wiggle += (rand() - 0.5) * open * 0.006;
+      const fade = Math.sin((Math.PI * k) / steps); // 0 at the open and the close
+      const price = open + ((close - open) * k) / steps + wiggle * fade;
+      // 14:30Z is 9:30 AM in New York in winter.
+      out.push({ at: new Date(Date.parse(`${days[d]!.date}T14:30:00Z`) + k * 15 * 60 * 1000), price: Number(price.toFixed(2)) });
+    }
+  }
+  return out;
+}
 
 const sec = (cik: string) => ({
   name: 'SEC EDGAR',

@@ -16,6 +16,9 @@ export type Quote = {
   history: { date: string; close: number }[]; // daily closes, oldest first, one year
 };
 
+// A price recorded during the day by the worker's tick (every 15 minutes), for 1D and 1W.
+export type IntradayPoint = { at: Date; price: number };
+
 export type EventKind =
   | 'price_move'
   | 'earnings_upcoming'

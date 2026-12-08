@@ -7,14 +7,16 @@ import {
   type EarningsRow,
   type EventRow,
   insiderFromEvent,
+  type IntradayRow,
   type QuoteRow,
+  rowsToIntraday,
   rowsToQuotes,
   rowToEarnings,
   rowToEvent,
 } from './marketRows';
 import { supabase } from './supabase';
 
-import type { CompanyDetail, MarketEvent, Quote, Security } from '@/types';
+import type { CompanyDetail, IntradayPoint, MarketEvent, Quote, Security } from '@/types';
 
 const DAY_MS = 86_400_000;
 const EVENTS_DAYS = 30; // Updates and the Company timeline cover the last 30 days
@@ -84,6 +86,19 @@ export async function loadQuotes(symbols: string[], days: number): Promise<Recor
     rows.push(...data);
   }
   return rowsToQuotes(rows);
+}
+
+// Prices recorded through the day over the last `days` days, oldest first (1D and 1W charts).
+export async function loadIntraday(symbol: string, days: number): Promise<IntradayPoint[]> {
+  const { data, error } = await supabase()
+    .from('quotes_intraday')
+    .select('at, price')
+    .eq('symbol', symbol)
+    .gte('at', new Date(Date.now() - days * DAY_MS).toISOString())
+    .order('at')
+    .returns<IntradayRow[]>();
+  if (error) throw error;
+  return rowsToIntraday(data);
 }
 
 export async function loadSecurity(symbol: string): Promise<Security | null> {

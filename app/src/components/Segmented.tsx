@@ -1,5 +1,5 @@
-// A row of text choices, like "All | Important only" or "1M | 1Y". The selected choice is
-// ink with a 2-point underline; the others are muted. No pills, no fills (SPEC 12.5).
+// A row of text choices, like "All | Important only". The selected choice sits on a filled
+// ink block (owner's design change, 2026-12-09, to match the chart's range buttons).
 import { Pressable, View } from 'react-native';
 
 import { space, useTheme } from '@/theme';
@@ -19,7 +19,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', gap: 20, paddingHorizontal: space.side, flexWrap: 'wrap' }}
+      style={{ flexDirection: 'row', gap: 6, paddingHorizontal: space.side, paddingVertical: 6, flexWrap: 'wrap' }}
     >
       {options.map((o) => {
         const selected = o.value === value;
@@ -29,14 +29,16 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
+            hitSlop={5}
             style={{
-              minHeight: space.touch,
+              minHeight: 34,
+              paddingHorizontal: 12,
+              borderRadius: space.radius,
               justifyContent: 'center',
-              borderBottomWidth: 2,
-              borderBottomColor: selected ? colors.ink : 'transparent',
+              backgroundColor: selected ? colors.ink : colors.card,
             }}
           >
-            <Txt variant={selected ? 'secondaryStrong' : 'secondary'} tone={selected ? 'ink' : 'muted'}>
+            <Txt variant="secondaryStrong" tone={selected ? 'ink' : 'muted'} style={selected ? { color: colors.paper } : null}>
               {o.label}
             </Txt>
           </Pressable>

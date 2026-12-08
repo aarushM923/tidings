@@ -24,6 +24,14 @@ describe('contrast (WCAG AA, 4.5 to 1)', () => {
     ['button text on accent', p.onAccent, p.accent],
     ['ink on pressed row', p.ink, p.rule],
     ['paper on ink (remove button, checked box)', p.paper, p.ink],
+    // Cards and the tinted header card (2026-12-09).
+    ...(['card', 'upTint', 'downTint'] as const).flatMap((bg) =>
+      (['ink', 'muted', 'up', 'down', 'accent'] as const).map(
+        (fg): [string, string, string] => [`${fg} on ${bg}`, p[fg], p[bg]],
+      ),
+    ),
+    ['badge text on up', p.onFill, p.up],
+    ['badge text on down', p.onFill, p.down],
   ];
 
   for (const [mode, palette] of [

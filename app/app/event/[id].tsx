@@ -5,10 +5,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { EventRow } from '@/components/EventRow';
-import { Rule } from '@/components/Rule';
+import { Card, CardHeading, CardLine, CardStack } from '@/components/Card';
+import { ChangeBadge } from '@/components/ChangeBadge';
+import { EventCard, moveFraction } from '@/components/EventCard';
 import { Screen } from '@/components/Screen';
-import { KeyValue, Para, SectionHeading } from '@/components/Section';
+import { Para } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { formatDate, formatTime } from '@/lib/format';
 import { useEvent, useNow } from '@/state/market';
@@ -36,34 +37,50 @@ export default function EventScreen() {
   }
   const name = nameFor(e.symbol) ?? e.symbol;
   const recent = data.recent;
+  const move = moveFraction(e);
+  const tone = move === null || Number((move * 100).toFixed(2)) === 0 ? 'plain' : move > 0 ? 'up' : 'down';
 
   return (
     <Screen hasHeader>
-      <View style={{ paddingHorizontal: space.side, gap: 10, paddingBottom: 8 }}>
-        <Button
-          kind="link"
-          label={`${name} (${e.symbol})`}
-          onPress={() => router.push({ pathname: '/company/[symbol]', params: { symbol: e.symbol } })}
-        />
-        <Txt variant="title" accessibilityRole="header">
-          {e.title}
-        </Txt>
-        <Txt variant="secondary" tone="muted">
-          {formatDate(e.occurredAt, now)}, {formatTime(e.occurredAt)} ET
-          {e.tier === 1 ? ' · Important' : ''}
-        </Txt>
-        <Txt style={{ marginTop: 6 }}>{e.summary}</Txt>
-      </View>
+      <CardStack style={{ paddingTop: 4 }}>
+        <Card tone={tone} style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexShrink: 1 }}>
+              <Button
+                kind="link"
+                label={`${name} (${e.symbol})`}
+                onPress={() => router.push({ pathname: '/company/[symbol]', params: { symbol: e.symbol } })}
+              />
+            </View>
+            {move !== null ? <ChangeBadge fraction={move} /> : null}
+          </View>
+          <Txt variant="title" accessibilityRole="header">
+            {e.title}
+          </Txt>
+          <Txt variant="secondary" tone="muted">
+            {formatDate(e.occurredAt, now)}, {formatTime(e.occurredAt)} ET
+            {e.tier === 1 ? ' · Important' : ''}
+          </Txt>
+          <Txt style={{ marginTop: 4 }}>{e.summary}</Txt>
+        </Card>
+      </CardStack>
 
-      <SectionHeading>The numbers</SectionHeading>
-      <Rule />
-      {e.numbers.map((n) => (
-        <KeyValue key={n.label} label={n.label} value={n.value} />
-      ))}
+      {e.numbers.length > 0 ? (
+        <>
+          <CardHeading>The numbers</CardHeading>
+          <CardStack>
+            <Card>
+              {e.numbers.map((n) => (
+                <CardLine key={n.label} label={n.label} value={n.value} />
+              ))}
+            </Card>
+          </CardStack>
+        </>
+      ) : null}
 
       {e.sources.length > 0 ? (
         <>
-          <SectionHeading>Sources</SectionHeading>
+          <CardHeading>Sources</CardHeading>
           <View style={{ paddingHorizontal: space.side }}>
             {e.sources.map((s, i) => (
               <Button key={`${i}-${s.url}`} kind="link" label={s.name} onPress={() => Linking.openURL(s.url)} />
@@ -74,11 +91,12 @@ export default function EventScreen() {
 
       {recent.length > 0 ? (
         <>
-          <SectionHeading>{`More on ${e.symbol}`}</SectionHeading>
-          <Rule />
-          {recent.map((r) => (
-            <EventRow key={r.id} event={r} now={now} showTicker={false} timeStyle="age" />
-          ))}
+          <CardHeading>{`More on ${e.symbol}`}</CardHeading>
+          <CardStack>
+            {recent.map((r) => (
+              <EventCard key={r.id} event={r} now={now} showTicker={false} timeStyle="age" />
+            ))}
+          </CardStack>
         </>
       ) : null}
     </Screen>

@@ -102,3 +102,33 @@ No endpoint the spec treats as free is now paid. Differences:
 - The worker's database tests now run in CI's Supabase job against a freshly migrated database, so the plain SQL is tested on every push. The Supabase CLI version in CI is pinned (a "latest" lookup was rate-limited once).
 - A database test once used `db.run_job`, which commits, so its setup was saved to the local development database and removed the local test accounts' watchlist rows. Those rows were local only and could not be restored; the hosted database was not touched. Database tests now never call anything that commits.
 - A price move keeps its earlier checked reason when a later answer finds no clear cause, as long as the move is still in the same direction. Reason: in the first GitHub run, more Microsoft headlines made the model answer "No clear news explains this move yet." and a good, grounded reason disappeared. After a reversal the new answer is used.
+
+## Design change after H6 (2026-12-09)
+
+The owner tried the app on real data and asked for a more attractive, more interactive look.
+Shown two directions (a calmer one inside SPEC 12.3, and a bolder one with cards), the owner
+chose the bold one with the chart range buttons from the calm one. This replaces parts of
+SPEC 12.3 and one line of 12.5. Both versions are kept: the spec text is unchanged, and
+this entry is what the app follows.
+
+- Cards are allowed: rounded blocks (radius 14) on a slightly darker background, no shadows
+  and no gradients. Lists of stocks and events are cards. Replaces "No cards" in 12.3 and
+  "Everything in rounded cards with drop shadows" in 12.5 (still no shadows).
+- Green and red now also tint a card or a chart when the whole card is about a rise or a
+  fall: the Company header card and its chart, the lead story on Updates, the Event header,
+  and the watchlist line for the month. A signed number is always printed next to the color,
+  so color is still never the only signal. Percent changes sit on solid green or red badges.
+- The Company chart is interactive: 1D, 1W, 1M and 1Y buttons, drag to read the price at any
+  point, a dot on each point with an event (tap it to show the event), a shaded area under
+  the line, and a dashed line for the previous close on 1D. Replaces "one 1.5-point line in
+  ink, no fill" in 12.3.
+- The analyst counts show as one bar split into buy, hold and sell, with the counts printed.
+- New colors (card, up tint, down tint, badge text) are checked by the contrast test against
+  every text color, in light and dark: all at least 4.5 to 1.
+- 1D and 1W need prices from during the day, which Finnhub's free plan only gives as the
+  latest quote. The tick now records each quote it reads (every 15 minutes) in a new table,
+  `quotes_intraday`, and deletes rows older than 10 days. Until a stock has prices from more
+  than one day, 1W uses daily closes. 1Y says "since <date>" until a year of closes exists.
+- `EventRow` is no longer used by any screen. It is left in place until the owner agrees to
+  delete it (CLAUDE.md asks before deleting files).
+- The Phase 1 screenshots in `docs/img/` show the old design.

@@ -1,37 +1,31 @@
-// Company (SPEC 12.2): serif name, ticker, price and change with an "as of" time, a 1M or
-// 1Y line chart, a "What happened" timeline, next earnings with estimates, insider
-// activity over 90 days, analyst counts against last month, and "Remove from watchlist".
+// Company (SPEC 12.2, with the owner's design change of 2026-12-09).
+//
+// The top card shows the name, price and change, an interactive chart and the 1D, 1W, 1M
+// and 1Y buttons. The card and chart are tinted green or red by the chosen range's change.
+// Drag across the chart to read the price at any point; a dot marks a day with an event,
+// and tapping it shows that event under the chart. Below: what happened (event cards), next
+// earnings and analysts side by side, insider activity, and "Remove from watchlist".
 // Everything is read from Supabase each time the screen comes into view.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Change } from '@/components/Change';
-import { EventRow } from '@/components/EventRow';
-import { LineChart } from '@/components/LineChart';
-import { Rule } from '@/components/Rule';
+import { Card, CardHeading, CardLine, CardStack, type CardTone } from '@/components/Card';
+import { ChangeBadge } from '@/components/ChangeBadge';
+import { EventCard } from '@/components/EventCard';
+import { PriceChart } from '@/components/PriceChart';
+import { RangePicker } from '@/components/RangePicker';
 import { Screen } from '@/components/Screen';
-import { KeyValue, Para, SectionHeading } from '@/components/Section';
-import { Segmented } from '@/components/Segmented';
+import { Para } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import {
-  formatChangeMoney,
-  formatCompactMoney,
-  formatDate,
-  formatPrice,
-  formatTime,
-} from '@/lib/format';
-import { dayChange, lastDays } from '@/lib/market';
+import { buildRange, markersFor, type Marker, nyDate, type Range, RANGES } from '@/lib/chartRanges';
+import { formatChangeMoney, formatCompactMoney, formatDate, formatPrice, formatTime } from '@/lib/format';
+import { dayChange } from '@/lib/market';
 import { useCompany, useNow } from '@/state/market';
 import { useStore } from '@/state/store';
-import { fonts, space } from '@/theme';
-import type { Earnings } from '@/types';
-
-const RANGES = [
-  { value: '1M', label: '1M' },
-  { value: '1Y', label: '1Y' },
-] as const;
+import { fonts, space, useTheme } from '@/theme';
+import type { AnalystCounts, Earnings, MarketEvent } from '@/types';
 
 const HOUR_LABELS: Record<NonNullable<Earnings['hour']>, string> = {
   bmo: 'before the open',
@@ -39,52 +33,123 @@ const HOUR_LABELS: Record<NonNullable<Earnings['hour']>, string> = {
   dmh: 'during market hours',
 };
 
+// What to say when a range has fewer than two points to draw.
+const EMPTY_CHART: Record<Range, string> = {
+  '1D': 'The 1D chart fills in as prices are recorded through the day.',
+  '1W': 'The 1W chart fills in as prices are recorded.',
+  '1M': 'The chart fills in as daily closes are recorded.',
+  '1Y': 'The chart fills in as daily closes are recorded.',
+};
+
+function toneOf(fraction: number): CardTone {
+  const rounded = Number((fraction * 100).toFixed(2));
+  return rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'plain';
+}
+
 export default function Company() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
   const { watchlist, add, remove, nameFor } = useStore();
   const now = useNow();
-  const [range, setRange] = useState<'1M' | '1Y'>('1M');
   const { data, loading, failed } = useCompany(symbol);
-  const { security: sec, quote: q, events: timeline, detail: d } = data;
+  const { security: sec, quote: q, intraday, events: timeline, detail: d } = data;
+  const [picked, setPicked] = useState<Range | null>(null);
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [selected, setSelected] = useState<MarketEvent | null>(null);
   const watching = watchlist.includes(symbol);
   const name = sec?.name ?? nameFor(symbol) ?? symbol;
   // "AAPL · Information Technology", "INFY · ADR"; funds and ADRs have no sector.
   const subtitle = [symbol, sec?.kind === 'adr' ? 'ADR' : null, sec?.sector || null].filter(Boolean).join(' · ');
 
-  const today = q?.history[q.history.length - 1]?.date ?? '';
-  const points = q ? (range === '1M' ? lastDays(q.history, 31, today) : q.history) : [];
-  const first = points[0]?.close ?? q?.close ?? 0;
+  // Open on 1D when there are prices from today's session, else on 1M.
+  const day = useMemo(() => (q ? buildRange('1D', q, intraday, now) : null), [q, intraday, now]);
+  const range: Range = picked ?? (day && day.points.length >= 2 ? '1D' : '1M');
+  const r = useMemo(() => (q ? buildRange(range, q, intraday, now) : null), [q, intraday, now, range]);
+  const markers = useMemo(() => (r ? markersFor(r.points, timeline, r.intraday) : []), [r, timeline]);
+
+  const last = r?.points[r.points.length - 1];
+  const scrub = scrubIndex !== null ? r?.points[scrubIndex] : undefined;
+  // The change shown on the badge: to the point under the finger, else to the latest price.
+  const end = scrub?.value ?? (range === '1D' ? q?.close : last?.value) ?? q?.close ?? 0;
+  const base = r?.base ?? q?.prevClose ?? 0;
+  const change = base ? end / base - 1 : 0;
+  const tone = q ? toneOf(r && r.points.length >= 2 ? (last?.value ?? 0) / base - 1 : dayChange(q)) : 'plain';
+  // While the finger is on a dot, show that event under the chart.
+  const scrubEvent = scrubIndex !== null ? markers.find((m) => m.index === scrubIndex)?.event : undefined;
+  const shown = scrubEvent ?? selected;
+
+  const pick = (next: Range) => {
+    setPicked(next);
+    setSelected(null);
+  };
 
   return (
     <Screen hasHeader>
-      <View style={{ paddingHorizontal: space.side, gap: 4, paddingBottom: 12 }}>
-        <Txt variant="title" accessibilityRole="header">
-          {name}
-        </Txt>
-        <Txt variant="secondary" tone="muted">
-          {subtitle}
-        </Txt>
-        {q ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-              <Txt variant="title" numeric style={{ fontFamily: fonts.sansMedium }}>
-                {formatPrice(q.close)}
+      <CardStack style={{ paddingTop: 4 }}>
+        <Card tone={tone}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="heading" accessibilityRole="header">
+                {name}
               </Txt>
-              <Txt
-                variant="body"
-                numeric
-                tone={q.close > q.prevClose ? 'up' : q.close < q.prevClose ? 'down' : 'muted'}
-              >
-                {formatChangeMoney(q.close - q.prevClose)}
+              <Txt variant="small" tone="muted">
+                {subtitle}
               </Txt>
-              <Change fraction={dayChange(q)} variant="body" />
             </View>
-            <Txt variant="small" tone="muted">
-              Price as of {formatTime(q.asOf)} ET, {formatDate(q.asOf, now)}
-            </Txt>
-          </>
-        ) : null}
-      </View>
+            {q ? <ChangeBadge fraction={change} /> : null}
+          </View>
+
+          {q ? (
+            <>
+              <Txt numeric style={{ fontFamily: fonts.sansMedium, fontSize: 34, lineHeight: 42, marginTop: 10 }}>
+                {formatPrice(end)}
+              </Txt>
+              {scrub ? (
+                <Txt variant="secondary" tone="muted" numeric>
+                  {scrub.label}
+                </Txt>
+              ) : (
+                <Txt variant="secondary" numeric tone={tone === 'up' ? 'up' : tone === 'down' ? 'down' : 'muted'}>
+                  {formatChangeMoney(end - base)} {r?.period ?? 'today'}
+                  <Txt variant="secondary" tone="muted">
+                    {` · as of ${formatTime(q.asOf)} ET`}
+                  </Txt>
+                </Txt>
+              )}
+
+              <View style={{ marginTop: 12, marginHorizontal: -6 }}>
+                {r && r.points.length >= 2 ? (
+                  <PriceChart
+                    points={r.points}
+                    tone={tone === 'up' ? 'up' : tone === 'down' ? 'down' : 'flat'}
+                    markers={markers}
+                    baseline={range === '1D' ? q.prevClose : undefined}
+                    scrubIndex={scrubIndex}
+                    onScrub={setScrubIndex}
+                    onMarker={(m: Marker) => setSelected(m.event)}
+                    accessibilityLabel={`${name} price, ${r.period}, from ${formatPrice(r.points[0]?.value ?? 0)} to ${formatPrice(last?.value ?? 0)}`}
+                  />
+                ) : (
+                  <View style={{ height: 120, justifyContent: 'center', paddingHorizontal: 6 }}>
+                    <Txt variant="secondary" tone="muted">
+                      {EMPTY_CHART[range]}
+                    </Txt>
+                  </View>
+                )}
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
+                <RangePicker ranges={RANGES} value={range} onChange={pick} />
+                {markers.length > 0 ? (
+                  <Txt variant="small" tone="muted">
+                    Dots mark events
+                  </Txt>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+        </Card>
+
+        {shown ? <EventCard event={shown} now={now} showTicker={false} timeStyle="age" /> : null}
+      </CardStack>
 
       {loading ? <Para tone="muted">Loading.</Para> : null}
       {failed && !q && timeline.length === 0 ? (
@@ -96,106 +161,49 @@ export default function Company() {
         </Para>
       ) : null}
 
-      {q && points.length >= 2 ? (
-        <>
-          <Segmented options={RANGES} value={range} onChange={setRange} accessibilityLabel="Chart range" />
-          <View style={{ paddingHorizontal: space.side, paddingTop: 12 }}>
-            <LineChart
-              series={[{ values: points.map((p) => p.close) }]}
-              formatValue={(n) => formatPrice(n)}
-              accessibilityLabel={`${name} daily closes over ${range === '1M' ? 'one month' : 'one year'}, from ${formatPrice(first)} to ${formatPrice(q.close)}`}
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 }}>
-              <Txt variant="small" tone="muted">
-                {range === '1M' ? 'One month' : 'One year'} of daily closes
-              </Txt>
-              <Change fraction={q.close / first - 1} variant="small" />
-            </View>
-          </View>
-        </>
-      ) : q ? (
-        <Para tone="muted">The chart fills in as daily closes are recorded.</Para>
+      {d && (d.nextEarnings || d.analysts) ? (
+        <CardStack style={{ flexDirection: 'row', flexWrap: 'wrap', paddingTop: space.gap }}>
+          {d.nextEarnings ? <EarningsCard e={d.nextEarnings} now={now} /> : null}
+          {d.analysts ? <AnalystsCard thisMonth={d.analysts.thisMonth} lastMonth={d.analysts.lastMonth} /> : null}
+        </CardStack>
       ) : null}
 
-      <SectionHeading>What happened</SectionHeading>
-      <Rule />
-      {!loading && timeline.length === 0 ? <Para tone="muted">Nothing new in the last 30 days.</Para> : null}
-      {timeline.map((e) => (
-        <EventRow key={e.id} event={e} now={now} showTicker={false} timeStyle="age" />
-      ))}
-
-      {d?.nextEarnings ? (
-        <>
-          <SectionHeading>Next earnings</SectionHeading>
-          <Rule />
-          <KeyValue
-            label="Date"
-            value={`${formatDate(d.nextEarnings.date, now)}${d.nextEarnings.hour ? `, ${HOUR_LABELS[d.nextEarnings.hour]}` : ''}`}
-          />
-          {d.nextEarnings.epsEstimate !== null ? (
-            <KeyValue label="EPS estimate" value={formatPrice(d.nextEarnings.epsEstimate)} />
-          ) : null}
-          {d.nextEarnings.revenueEstimate !== null ? (
-            <KeyValue label="Revenue estimate" value={formatCompactMoney(d.nextEarnings.revenueEstimate)} />
-          ) : null}
-        </>
-      ) : null}
+      <CardHeading>What happened</CardHeading>
+      <CardStack>
+        {!loading && timeline.length === 0 ? (
+          <Txt variant="secondary" tone="muted">
+            Nothing new in the last 30 days.
+          </Txt>
+        ) : null}
+        {timeline.map((e) => (
+          <EventCard key={e.id} event={e} now={now} showTicker={false} timeStyle="age" />
+        ))}
+      </CardStack>
 
       {sec?.kind !== 'etf' ? (
         <>
-          <SectionHeading note="Open-market trades reported on Form 4, last 90 days.">Insider activity</SectionHeading>
-          <Rule />
-          {d && d.insiders.length > 0 ? (
-            d.insiders.map((t, i) => (
-              <KeyValue
-                key={i}
-                label={`${formatDate(t.date, now)} · ${t.role}${t.plan10b5 ? ' · planned sale' : ''}`}
-                value={`${t.side === 'buy' ? 'Bought' : 'Sold'} ${formatCompactMoney(t.value)}`}
-              />
-            ))
-          ) : (
-            <Para tone="muted">No open-market buys of $100,000 or more, or sales of $1M or more.</Para>
-          )}
-        </>
-      ) : null}
-
-      {d?.analysts ? (
-        <>
-          <SectionHeading>Analysts</SectionHeading>
-          <Rule />
-          <View style={{ paddingHorizontal: space.side, paddingVertical: 10, flexDirection: 'row' }}>
-            <Txt variant="small" tone="muted" style={{ flex: 1 }}> </Txt>
-            {['Buy', 'Hold', 'Sell'].map((h) => (
-              <Txt key={h} variant="small" tone="muted" align="right" style={{ width: 64 }}>
-                {h}
-              </Txt>
-            ))}
-          </View>
-          <Rule />
-          {(
-            [
-              ['This month', d.analysts.thisMonth],
-              ['Last month', d.analysts.lastMonth],
-            ] as const
-          ).map(([label, c]) => (
-            <View key={label}>
-              <View style={{ paddingHorizontal: space.side, paddingVertical: 12, flexDirection: 'row' }}>
-                <Txt variant="secondary" style={{ flex: 1 }}>
-                  {label}
+          <CardHeading note="Open-market trades reported on Form 4, last 90 days.">Insider activity</CardHeading>
+          <CardStack>
+            <Card>
+              {d && d.insiders.length > 0 ? (
+                d.insiders.map((t, i) => (
+                  <CardLine
+                    key={i}
+                    label={`${formatDate(t.date, now)} · ${t.role}${t.plan10b5 ? ' · planned sale' : ''}`}
+                    value={`${t.side === 'buy' ? 'Bought' : 'Sold'} ${formatCompactMoney(t.value)}`}
+                  />
+                ))
+              ) : (
+                <Txt variant="secondary" tone="muted">
+                  No open-market buys of $100,000 or more, or sales of $1M or more.
                 </Txt>
-                {[c.buy, c.hold, c.sell].map((n, i) => (
-                  <Txt key={i} variant="secondary" numeric align="right" style={{ width: 64 }}>
-                    {n}
-                  </Txt>
-                ))}
-              </View>
-              <Rule />
-            </View>
-          ))}
+              )}
+            </Card>
+          </CardStack>
         </>
       ) : null}
 
-      <View style={{ paddingHorizontal: space.side, paddingTop: 32 }}>
+      <View style={{ paddingHorizontal: space.side, paddingTop: 28 }}>
         {watching ? (
           <Button
             kind="secondary"
@@ -210,5 +218,74 @@ export default function Company() {
         )}
       </View>
     </Screen>
+  );
+}
+
+// Half-width cards; at large text sizes they wrap to one per line.
+const HALF = { flexGrow: 1, flexBasis: 150 } as const;
+
+function EarningsCard({ e, now }: { e: Earnings; now: Date }) {
+  // Whole days from today to the report, in New York dates.
+  const days = Math.round((Date.parse(nyDate(e.date)) - Date.parse(nyDate(now))) / 86_400_000);
+  return (
+    <Card style={HALF}>
+      <Txt variant="small" tone="muted">
+        Next earnings
+      </Txt>
+      <Txt variant="bodyStrong" style={{ marginTop: 2 }}>
+        {formatDate(e.date, now)}
+      </Txt>
+      <Txt variant="small" tone="muted">
+        {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
+        {e.hour ? `, ${HOUR_LABELS[e.hour]}` : ''}
+      </Txt>
+      {e.epsEstimate !== null ? (
+        <Txt variant="small" tone="muted" numeric style={{ marginTop: 6 }}>
+          EPS estimate {formatPrice(e.epsEstimate)}
+        </Txt>
+      ) : null}
+      {e.revenueEstimate !== null ? (
+        <Txt variant="small" tone="muted" numeric>
+          Revenue estimate {formatCompactMoney(e.revenueEstimate)}
+        </Txt>
+      ) : null}
+    </Card>
+  );
+}
+
+// Buy, hold and sell as one bar split in three, with the counts printed under it.
+function AnalystsCard({ thisMonth: c, lastMonth: l }: { thisMonth: AnalystCounts; lastMonth: AnalystCounts }) {
+  const colors = useTheme();
+  const total = c.buy + c.hold + c.sell;
+  const buyShare = total > 0 ? Math.round((c.buy / total) * 100) : 0;
+  const parts: [number, string][] = [
+    [c.buy, colors.up],
+    [c.hold, colors.muted],
+    [c.sell, colors.down],
+  ];
+  return (
+    <Card style={HALF}>
+      <Txt variant="small" tone="muted">
+        Analysts
+      </Txt>
+      <Txt variant="bodyStrong" numeric style={{ marginTop: 2 }}>
+        {buyShare}% say buy
+      </Txt>
+      {total > 0 ? (
+        <View
+          accessible
+          accessibilityLabel={`${c.buy} buy, ${c.hold} hold, ${c.sell} sell`}
+          style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginVertical: 8, gap: 2 }}
+        >
+          {parts.map(([n, color], i) => (n > 0 ? <View key={i} style={{ flex: n, backgroundColor: color }} /> : null))}
+        </View>
+      ) : null}
+      <Txt variant="small" numeric>
+        {c.buy} buy · {c.hold} hold · {c.sell} sell
+      </Txt>
+      <Txt variant="small" tone="muted" numeric>
+        Last month {l.buy} · {l.hold} · {l.sell}
+      </Txt>
+    </Card>
   );
 }

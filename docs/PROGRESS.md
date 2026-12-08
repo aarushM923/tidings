@@ -86,6 +86,16 @@
   Form 4s with purchases, sales, a 10b5-1 plan and a derivative-only filing), 12 worker
   database tests, 3 more pgTAP checks, 6 app tests for the data conversions.
 
+### Design change (2026-12-09, the owner's request)
+
+- Watchlist, Updates, Company and Event moved to cards with green and red tints and change
+  badges. Event titles no longer start with "8-K:", "6-K:" or "Analysts:".
+- Company chart: 1D, 1W, 1M and 1Y, drag to read any price, dots for events. New table
+  `quotes_intraday` (pushed to the hosted database) records a price each tick for 1D and 1W.
+- Details and the spec rules this replaces: `docs/DECISIONS.md`, "Design change after H6".
+- Tests: 205 worker unit tests, 12 worker database tests, 253 app tests (new: chart ranges,
+  drag position, event dots, card contrast).
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.

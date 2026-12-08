@@ -1,12 +1,12 @@
-// Updates (SPEC 12.2): every event for the user's stocks, newest first, under day headings.
+// Updates (SPEC 12.2, cards since the owner's design change of 2026-12-09): every event for the user's stocks, newest first, under day headings.
 // Filter: All, or Important only (tier 1). Reads the last 30 days of events each time the
 // tab comes into view.
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { EventRow } from '@/components/EventRow';
+import { CardStack } from '@/components/Card';
+import { EventCard } from '@/components/EventCard';
 import { LeadStory } from '@/components/LeadStory';
-import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Txt } from '@/components/Txt';
@@ -38,7 +38,6 @@ export default function Updates() {
   return (
     <Screen title="Updates" dateline={formatDateline(now)}>
       <Segmented options={FILTERS} value={filter} onChange={setFilter} accessibilityLabel="Filter" />
-      <Rule />
       {lead ? <LeadStory event={lead} companyName={nameFor(lead.symbol) ?? lead.symbol} /> : null}
       {groups.length === 0 && !lead ? (
         <View style={{ padding: space.side }}>
@@ -57,15 +56,16 @@ export default function Updates() {
       ) : null}
       {groups.map((g) => (
         <View key={g.title}>
-          <View style={{ paddingHorizontal: space.side, paddingTop: 20, paddingBottom: 6 }}>
+          <View style={{ paddingHorizontal: space.side, paddingTop: 22, paddingBottom: 8 }}>
             <Txt variant="secondaryStrong" tone="muted" accessibilityRole="header">
               {g.title}
             </Txt>
           </View>
-          <Rule />
-          {g.data.map((e) => (
-            <EventRow key={e.id} event={e} now={now} />
-          ))}
+          <CardStack>
+            {g.data.map((e) => (
+              <EventCard key={e.id} event={e} now={now} />
+            ))}
+          </CardStack>
         </View>
       ))}
     </Screen>

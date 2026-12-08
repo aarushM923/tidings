@@ -3,6 +3,7 @@ import {
   analystsFromEvent,
   type EventRow,
   insiderFromEvent,
+  rowsToIntraday,
   rowsToQuotes,
   rowToEarnings,
   rowToEvent,
@@ -105,4 +106,18 @@ test('analyst counts from the latest analyst event', () => {
     lastMonth: { buy: 30, hold: 15, sell: 4 },
   });
   expect(analystsFromEvent({ ...row, payload: { this_month: { buy: 1 } } })).toBeNull();
+});
+
+describe('rowsToIntraday', () => {
+  test('turns rows into points, oldest first, skipping rows without a price', () => {
+    const points = rowsToIntraday([
+      { at: '2026-12-08T15:00:00+00:00', price: '188.2500' },
+      { at: '2026-12-08T14:45:00+00:00', price: 187.1 },
+      { at: '2026-12-08T15:15:00+00:00', price: '' },
+    ]);
+    expect(points.map((p) => [p.at.toISOString(), p.price])).toEqual([
+      ['2026-12-08T14:45:00.000Z', 187.1],
+      ['2026-12-08T15:00:00.000Z', 188.25],
+    ]);
+  });
 });
