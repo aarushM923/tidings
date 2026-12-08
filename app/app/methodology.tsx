@@ -7,7 +7,7 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Para, Row, SectionHeading } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import { OWNER_HOLDINGS } from '@/fake/ideas';
+import { useOwnerHoldings } from '@/lib/ideasHooks';
 import { space } from '@/theme';
 
 const STEPS: { name: string; text: string }[] = [
@@ -26,6 +26,7 @@ const STEPS: { name: string; text: string }[] = [
 ];
 
 export default function Methodology() {
+  const { data: holdings } = useOwnerHoldings();
   return (
     <Screen hasHeader>
       <View style={{ paddingHorizontal: space.side, gap: 10 }}>
@@ -69,9 +70,9 @@ export default function Methodology() {
 
       <SectionHeading>The owner&apos;s holdings</SectionHeading>
       <Para variant="secondary">
-        {OWNER_HOLDINGS.length === 0
+        {holdings.length === 0
           ? 'The owner of this app holds none of the current ideas.'
-          : `The owner of this app holds: ${OWNER_HOLDINGS.join(', ')}.`}{' '}
+          : `The owner of this app holds: ${holdings.join(', ')}.`}{' '}
         The owner does not trade an idea in the 3 trading days before or after it is published.
       </Para>
       <Disclaimer />

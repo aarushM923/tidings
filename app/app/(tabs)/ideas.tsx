@@ -6,24 +6,35 @@ import { View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Disclaimer } from '@/components/Disclaimer';
 import { IdeasList } from '@/components/IdeasList';
+import { IdeasState } from '@/components/IdeasState';
 import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { IDEAS_ENABLED } from '@/config';
-import { FAKE_NOW } from '@/fake/market';
 import { formatDateline } from '@/lib/format';
+import { useIdeas, useIdeasNow } from '@/lib/ideasHooks';
 import { space } from '@/theme';
 
 export default function Ideas() {
-  if (IDEAS_ENABLED) {
-    return (
-      <Screen title="Ideas" dateline={formatDateline(FAKE_NOW)}>
-        <IdeasList />
-      </Screen>
-    );
-  }
+  if (IDEAS_ENABLED) return <PublishedIdeas />;
+  return <IdeasAfterReview />;
+}
+
+function PublishedIdeas() {
+  const now = useIdeasNow();
+  const { data, loading, failed } = useIdeas();
   return (
-    <Screen title="Ideas" dateline={formatDateline(FAKE_NOW)}>
+    <Screen title="Ideas" dateline={formatDateline(now)}>
+      {data ? <IdeasList data={data} /> : <IdeasState loading={loading} failed={failed} />}
+      {data ? null : <Disclaimer />}
+    </Screen>
+  );
+}
+
+function IdeasAfterReview() {
+  const now = useIdeasNow();
+  return (
+    <Screen title="Ideas" dateline={formatDateline(now)}>
       <View style={{ paddingHorizontal: space.side, gap: 12, paddingBottom: 16 }}>
         <Txt variant="heading">Ideas start after review</Txt>
         <Txt>
@@ -41,7 +52,7 @@ export default function Ideas() {
         {/* Development builds only: lets the owner review the Ideas screens with sample data
             before launch. __DEV__ is false in store builds, so users never see this link. */}
         {__DEV__ ? (
-          <Button kind="link" label="Preview with sample data (development only)" onPress={() => router.push('/ideas-preview')} />
+          <Button kind="link" label="Preview the ideas (development only)" onPress={() => router.push('/ideas-preview')} />
         ) : null}
       </View>
       <Disclaimer />

@@ -3,9 +3,7 @@
 Run a job with:  python -m tidings <job>
 For example:     python -m tidings tick
 
-Each job is idempotent: running it twice creates no duplicate events or sends. Jobs that are
-not built yet say which phase builds them and exit successfully, so scheduled workflows stay
-green while the project is under construction.
+Each job is idempotent: running it twice creates no duplicate events or sends.
 """
 
 from __future__ import annotations
@@ -346,6 +344,74 @@ def _run_backtest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_ideas(args: argparse.Namespace) -> int:
+    """First Monday 6:00: publish the month's ideas (tidings/ideas/live.py). Needs the price
+    history on disk from `make backtest`; --dry-run stores a preview for the owner only."""
+    from tidings import db
+    from tidings.clock import to_ny, utc_now
+    from tidings.ideas import data, live
+    from tidings.ideas.store import PgIdeasStore
+    from tidings.sec.edgar import Edgar
+    from tidings.sec.edgar import make_client as sec_client
+
+    settings = get_settings()
+    now = utc_now()
+    if not (args.force or args.dry_run or live.ideas_due(now)):
+        log.info("ideas: not due at this time")
+        return 0
+    directory = data.BACKTEST_DIR
+    universe_file = directory / "universe.csv"
+    if not universe_file.exists():
+        log.warning("ideas: no price history here (gate H8; run make backtest first). Skipped.")
+        return 0
+    members = data.read_universe(universe_file)
+    if not args.offline:
+        from tidings.market.tiingo import Tiingo
+        from tidings.market.tiingo import make_client as tiingo_client
+
+        tiingo = Tiingo(tiingo_client(settings.require("tiingo_api_key")))
+        symbols = [m.symbol for m in members]
+        data.update_prices(tiingo, symbols, directory, to_ny(now).date())
+    with (
+        sec_client(settings.require("sec_contact_email")) as sec_http,
+        db.connect(settings.require("database_url")) as conn,
+    ):
+        sec = Edgar(sec_http)
+        facts = data.load_facts(sec, members, now)
+        store = PgIdeasStore(conn)
+        result: dict[str, Any] = {}
+
+        def work() -> dict[str, Any]:
+            run = live.run_ideas(store, members, directory, facts, _market(), sec, _llm(), now,
+                                 dry_run=args.dry_run)  # fmt: skip
+            result["run"] = run
+            return {"picks": run.picks, "stored": run.stored, "as_of": str(run.as_of),
+                    "dry_run": args.dry_run}  # fmt: skip
+
+        stats = db.run_job(conn, "ideas", now, work)
+    log.info("ideas: %s", stats)
+    return 0
+
+
+def _run_scoreboard(args: argparse.Namespace) -> int:
+    """Trading days 17:30: entry prices, retired picks and the index against SPY."""
+    from tidings import db
+    from tidings.clock import WEEKDAYS, is_trading_day, to_ny, utc_now
+    from tidings.ideas import live
+    from tidings.ideas.store import PgIdeasStore
+
+    now = utc_now()
+    with db.connect(get_settings().require("database_url")) as conn:
+        if not args.force and not is_trading_day(to_ny(now).date()):
+            log.info("scoreboard: not a trading day")
+            return 0
+        if not _due(conn, "scoreboard", live.SCOREBOARD_SLOTS, WEEKDAYS, now, args.force):
+            return 0
+        stats = db.run_job(conn, "scoreboard", now, lambda: live.run_scoreboard(PgIdeasStore(conn)))
+    log.info("scoreboard: %s", stats)
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
@@ -356,6 +422,8 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "weekly": _run_weekly,
     "metrics": _run_metrics,
     "backtest": _run_backtest,
+    "ideas": _run_ideas,
+    "scoreboard": _run_scoreboard,
 }
 
 
@@ -365,8 +433,12 @@ def build_parser() -> argparse.ArgumentParser:
     for name, (what, _phase) in JOBS.items():
         p = sub.add_parser(name, help=what)
         p.add_argument("--force", action="store_true", help="run now even if the job is not due")
-        if name == "backtest":
+        if name in ("backtest", "ideas"):
             p.add_argument("--offline", action="store_true", help="use only data already on disk")
+        if name == "ideas":
+            p.add_argument(
+                "--dry-run", action="store_true", help="store a preview only the owner can see"
+            )
         p.set_defaults(run=BUILT.get(name, _not_built(name)))
     return parser
 

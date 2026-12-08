@@ -161,6 +161,29 @@
   sector cap, a made-up market where quality decides returns, statsmodels cross-check),
   plus the command end to end on made-up files.
 
+### Phase 8: Ideas in the app (built 2026-12-09; nobody sees it until gates H9 and H10)
+
+- `python -m tidings ideas` (first Monday of the month, 6:00 New York time) scores every
+  stock at the last month-end, picks the top 10 and writes an evidence card for each: the
+  three factor lines with plain-English percentiles, analyst counts, insider purchases in the
+  last 90 days, the next earnings date, the risks (volatility, distance from the 52-week
+  high, debt, earnings soon) and a two-sentence summary that may only restate the card
+  (`evidence.py`, `publish.py`). `--dry-run` stores the picks so that only the user ids in
+  `settings.ideas_preview_users` can see them.
+- `python -m tidings scoreboard` (trading days at 17:30) sets each pick's entry price to the
+  close on publication day, closes last month's picks at the next publication's close, and
+  rebuilds the index of the ideas against SPY, both starting at 100 (`scoreboard.py`,
+  `live.py`).
+- The app's Ideas tab, idea page, scoreboard and methodology now read the database. Sample
+  mode still shows sample ideas. The Ideas code sits in `src/lib/ideasHooks.ts`, outside the
+  app state that holds the watchlist, and a test checks it never imports it.
+- Row-level security: picks are visible when Ideas is on and the row is not a dry run, or to
+  a preview user. A database test checks a normal user sees nothing.
+- Nothing in `worker/tidings/ideas/` reads users, watchlists, events or deliveries; a test
+  checks the source.
+- The job needs the price history on disk from `make backtest`, so until gate H8 it runs on
+  the owner's Mac: `python -m tidings ideas --dry-run`.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -195,6 +218,11 @@
     45 stocks an hour, so about 9 hours spread over one day (the command resumes on its
     own). Then `make backtest` writes `reports/backtest.md`.
 14. Owner, gate H9: read `reports/backtest.md` and decide whether Ideas launches.
+15. Owner, after H8: put your own user id in `settings.ideas_preview_users` (Claude Code can
+    do it), then run `cd worker && .venv/bin/python -m tidings ideas --dry-run` and look at
+    the Ideas preview in the app. Only you see it.
+16. Owner: allow pushing the two new database migrations (usage metrics and Ideas
+    publishing) to the hosted database, and deploying the changed Edge Functions.
 
 ## Open questions
 

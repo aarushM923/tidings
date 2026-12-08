@@ -5,6 +5,7 @@ import type { FactorLine, Idea, ScoreboardPick } from '@/types';
 export const IDEAS_MONTH = 'December';
 export const PUBLISHED_ON = new Date('2026-12-07T11:00:00Z'); // first Monday, 6:00 AM New York
 export const FIRST_PUBLICATION = 'Oct 5, 2026';
+export const FIRST_PUBLICATION_DATE = new Date('2026-10-05T12:00:00Z');
 
 type Raw = {
   symbol: string;

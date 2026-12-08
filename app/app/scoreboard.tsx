@@ -9,12 +9,30 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Para, SectionHeading } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import { FIRST_PUBLICATION, scoreboardPicks, scoreboardSeries } from '@/fake/ideas';
+import { formatDate } from '@/lib/format';
+import { useIdeasNow, useScoreboard } from '@/lib/ideasHooks';
 import { space } from '@/theme';
 
 export default function Scoreboard() {
-  const p = scoreboardSeries.portfolio;
-  const s = scoreboardSeries.spy;
+  const now = useIdeasNow();
+  const { data, loading, failed } = useScoreboard();
+  if (!data.firstPublication) {
+    return (
+      <Screen hasHeader>
+        <Para tone="muted">
+          {loading
+            ? 'Loading.'
+            : failed
+              ? 'The scoreboard could not load. Check your connection and try again.'
+              : 'No ideas have been published yet, so there is nothing to score.'}
+        </Para>
+        <Disclaimer />
+      </Screen>
+    );
+  }
+  const scoreboardPicks = data.picks;
+  const p = data.portfolio;
+  const s = data.spy;
   const pLast = p[p.length - 1] ?? 100;
   const sLast = s[s.length - 1] ?? 100;
   const months = [...new Set(scoreboardPicks.map((x) => x.month))];
@@ -27,7 +45,7 @@ export default function Scoreboard() {
         </Txt>
         <Txt variant="secondary" tone="muted">
           Equal amounts in each month&apos;s 10 ideas against the S&amp;P 500 fund (SPY), both starting at
-          100 on {FIRST_PUBLICATION}. Real prices, no backtest.
+          100 on {formatDate(data.firstPublication, now)}. Real prices, no backtest.
         </Txt>
       </View>
       <View style={{ paddingHorizontal: space.side, paddingTop: 16 }}>

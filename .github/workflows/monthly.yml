@@ -1,4 +1,6 @@
 # First Monday of the month at 6:00 New York time: score and publish the monthly ideas.
+# The job needs the 15-year price history, which lives on the owner's machine until a paid
+# data plan is chosen (gates H7 and H8); without it the job logs a warning and stops.
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
 # is due (worker/tidings/clock.py). Schedules stay commented out until the phase that

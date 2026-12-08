@@ -11,19 +11,22 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { KeyValue, Para, Row, SectionHeading } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import { ideas, PUBLISHED_ON } from '@/fake/ideas';
-import { FAKE_NOW } from '@/fake/market';
 import { formatDate, formatPrice } from '@/lib/format';
+import { useIdeas, useIdeasNow } from '@/lib/ideasHooks';
 import { space } from '@/theme';
 
 export default function IdeaDetail() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
   useEffect(() => logEvent('view_idea', { symbol }), [symbol]);
-  const idea = ideas.find((i) => i.symbol === symbol);
-  if (!idea) {
+  const now = useIdeasNow();
+  const { data, loading, failed } = useIdeas();
+  const idea = data?.ideas.find((i) => i.symbol === symbol);
+  if (!idea || !data) {
     return (
       <Screen hasHeader>
-        <Para tone="muted">This idea is no longer listed.</Para>
+        <Para tone="muted">
+          {loading ? 'Loading.' : failed ? 'This idea could not load. Check your connection.' : 'This idea is no longer listed.'}
+        </Para>
         <Disclaimer />
       </Screen>
     );
@@ -45,7 +48,7 @@ export default function IdeaDetail() {
 
       <SectionHeading>Since publication</SectionHeading>
       <Rule />
-      <KeyValue label={`Price on ${formatDate(PUBLISHED_ON, FAKE_NOW)}`} value={formatPrice(idea.entryPrice)} />
+      <KeyValue label={`Price on ${formatDate(data.publishedOn, now)}`} value={formatPrice(idea.entryPrice)} />
       <KeyValue label="Last close" value={formatPrice(idea.lastPrice)} />
       <KeyValue label="Change" value={<Change fraction={idea.lastPrice / idea.entryPrice - 1} />} />
 

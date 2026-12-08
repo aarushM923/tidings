@@ -24,9 +24,8 @@ def test_every_job_in_the_schedule_exists() -> None:
     assert set(JOBS) == expected
 
 
-@pytest.mark.parametrize("job", sorted(set(JOBS) - set(BUILT)))
-def test_unbuilt_jobs_exit_cleanly(job: str) -> None:
-    assert main([job]) == 0
+def test_every_job_is_built() -> None:
+    assert set(BUILT) == set(JOBS)
 
 
 def test_sync_without_a_database_url_says_what_is_missing(

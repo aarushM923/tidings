@@ -275,3 +275,23 @@ open.
   2011), so prices start in January 2010 for the first 12-month momentum.
 - 15 years of prices live in Parquet files under `worker/data/backtest/` (gitignored), not in
   Postgres, to stay inside Supabase's free storage (SPEC 7).
+
+## 2026-12-09: Ideas publishing details (Phase 8)
+
+- Entry price is the close on publication day (SPEC 11.5). The job runs at 6:00, before that
+  close exists, so it stores the latest close and the 17:30 scoreboard job replaces it with
+  the publication-day close. Exits use the close on the next publication day.
+- The scoreboard index chains between publications: equal weights at each publication,
+  drifting with prices during the month, so it matches holding the ideas with no trading.
+  The backtest charges trading costs; the scoreboard shows plain price changes and says so.
+- Evidence percentiles are the share of the scored list below the stock, rounded down, so
+  the text never overstates.
+- The summary is written by the language model only from the evidence card, at most 45
+  words, and is checked for advice words (buy, sell, should, target, guaranteed). If the
+  check fails, or no model is set, a fixed template from the card is used instead.
+- Dry runs live in the same `picks` table with `dry_run = true`. A real publication for the
+  month replaces the dry run, and a real publication is never overwritten.
+- The live ideas job reads prices from the same Parquet files as the backtest and adds the
+  missing days each month, because Supabase holds only one year of prices.
+- The app's Ideas hooks live in `src/lib/ideasHooks.ts`, not `src/state/`, so Ideas code
+  cannot import the store that holds the watchlist (SPEC 11.6).

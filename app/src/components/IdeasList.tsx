@@ -4,9 +4,9 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { IDEAS_MONTH, ideas, PUBLISHED_ON } from '@/fake/ideas';
-import { FAKE_NOW } from '@/fake/market';
 import { formatDate } from '@/lib/format';
+import type { IdeasMonth } from '@/lib/ideasData';
+import { useIdeasNow } from '@/lib/ideasHooks';
 import { space } from '@/theme';
 
 import { Button } from './Button';
@@ -16,19 +16,20 @@ import { Rule } from './Rule';
 import { Row } from './Section';
 import { Txt } from './Txt';
 
-export function IdeasList() {
+export function IdeasList({ data }: { data: IdeasMonth }) {
+  const now = useIdeasNow();
   return (
     <View>
       <View style={{ paddingHorizontal: space.side, paddingBottom: 12, gap: 4 }}>
         <Txt variant="heading" accessibilityRole="header">
-          {IDEAS_MONTH} ideas to research
+          {data.month} ideas to research
         </Txt>
         <Txt variant="secondary" tone="muted">
-          Published {formatDate(PUBLISHED_ON, FAKE_NOW)} by fixed rules. Return is the price change since then.
+          Published {formatDate(data.publishedOn, now)} by fixed rules. Return is the price change since then.
         </Txt>
       </View>
       <Rule />
-      {ideas.map((i) => (
+      {data.ideas.map((i) => (
         <Row
           key={i.symbol}
           onPress={() => router.push({ pathname: '/idea/[symbol]', params: { symbol: i.symbol } })}

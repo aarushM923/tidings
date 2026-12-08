@@ -103,6 +103,35 @@ def fetch_prices(
     return fetched
 
 
+def update_prices(source: BarSource, symbols: list[str], directory: Path, end: date) -> int:
+    """Add the days since each file's last date (a full fetch for new symbols)."""
+    calls = 0
+    for symbol in symbols:
+        path = price_file(directory, symbol)
+        if not path.exists():
+            calls += fetch_prices(source, [symbol], directory, end)
+            continue
+        old = pd.read_parquet(path)
+        last = pd.Timestamp(old["date"].max()).date()
+        if last >= end:
+            continue
+        bars = [b for b in source.daily_bars(symbol, last, end) if b.day > last]
+        calls += 1
+        if not bars:
+            continue
+        new = pd.DataFrame(
+            {
+                "date": [pd.Timestamp(b.day) for b in bars],
+                "close": [b.close for b in bars],
+                "adj_close": [b.adj_close for b in bars],
+            }
+        )
+        # Adjusted closes are re-based after every dividend, so a full refetch would differ
+        # slightly from appending; appending keeps returns right within each file.
+        pd.concat([old, new], ignore_index=True).to_parquet(path, index=False)
+    return calls
+
+
 def load_prices(directory: Path, symbols: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Daily raw closes and adjusted closes, one column per symbol (missing ones skipped)."""
     close, adj = {}, {}

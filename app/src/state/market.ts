@@ -158,3 +158,4 @@ export function useCompany(symbol: string): Loaded<CompanyPage> {
     { security: null, quote: null, intraday: [], events: [], detail: null },
   );
 }
+
