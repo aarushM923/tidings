@@ -7,7 +7,7 @@ inside a transaction that is rolled back. Skipped when no database is running.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -127,6 +127,15 @@ def test_quotes_news_filings_and_earnings(conn: psycopg.Connection[Any]) -> None
         (day,),
     ).fetchone()
     assert row == (Decimal("186.0000"), Decimal("200.0000"))
+
+    # Intraday prices: the same trade time twice is stored once; pruning removes old rows.
+    store.save_intraday("NVDA", NOW - timedelta(days=12), Decimal("190.00"))
+    store.save_intraday("NVDA", NOW, Decimal("188.00"))
+    store.save_intraday("NVDA", NOW, Decimal("188.00"))
+    count = "select count(*) from public.quotes_intraday where symbol = 'NVDA'"
+    assert conn.execute(count).fetchone() == (2,)
+    assert store.prune_intraday(NOW - timedelta(days=10)) == 1
+    assert conn.execute(count).fetchone() == (1,)
 
     item = NewsItem("NVDA", "v1", "Nvidia falls", "Reuters", "https://news.test/1", NOW)
     assert store.save_news([item]) == 1

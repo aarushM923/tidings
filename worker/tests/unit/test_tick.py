@@ -4,7 +4,7 @@ LLM and the in-memory store. The main check is SPEC 9.5: a second run adds nothi
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -137,6 +137,10 @@ def test_first_run_creates_each_event_once() -> None:
         "price_move:SPY:2026-12-08",
     ]
     assert stats["quotes"] == 3
+    # Each quote is also kept as an intraday price, at the time of its last trade.
+    assert sorted(store.intraday) == [
+        (s, datetime(2026, 12, 8, 15, 25, tzinfo=UTC)) for s in ("MSFT", "NVDA", "SPY")
+    ]
     assert stats["events"] == {"new": 6, "updated": 0, "same": 0}
     assert stats["llm_calls"] == 3  # the NVDA reason and two 8-K summaries
     assert stats["errors"] == []
@@ -273,3 +277,13 @@ def test_a_found_reason_is_not_replaced_by_no_news() -> None:
     market.quotes["NVDA"] = quote("NVDA", "212.00", "200.00")
     run_tick(store, market, sec, FakeLLM(responder=lambda _p: no_news), NOW)
     assert store.events["price_move:NVDA:2026-12-08"].summary == NO_NEWS
+
+
+def test_old_intraday_prices_are_pruned() -> None:
+    store, market, sec, llm = setup()
+    old = datetime(2026, 11, 27, 15, 0, tzinfo=UTC)  # 11 days before NOW
+    store.intraday[("NVDA", old)] = Decimal("200.00")
+    store.intraday[("NVDA", NOW - timedelta(days=9))] = Decimal("199.00")
+    run_tick(store, market, sec, llm, NOW)
+    assert ("NVDA", old) not in store.intraday
+    assert ("NVDA", NOW - timedelta(days=9)) in store.intraday

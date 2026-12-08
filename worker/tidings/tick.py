@@ -62,6 +62,7 @@ from tidings.store import Store, StoredEvent, Watched
 log = logging.getLogger(__name__)
 
 NEWS_HOURS = 36  # PRICE_WHY_V1 reads headlines from the last 36 hours
+INTRADAY_KEEP = timedelta(days=10)  # enough for the 1W chart, with weekends and holidays
 FILINGS_LOOKBACK = timedelta(days=7)  # a filing older than this is history, not news
 PRICE_RULES = Rules(max_words=25, allow_empty_for=NO_NEWS)
 FILING_RULES = Rules(max_words=45)
@@ -110,6 +111,7 @@ def run_tick(
     if in_price_window(now):
         for sec_ in watched:
             _price_step(store, market, llm, sec_, now, stats)
+        store.prune_intraday(now - INTRADAY_KEEP)
     for sec_ in watched:
         if sec_.cik and sec_.kind != "etf":
             try:
@@ -137,6 +139,7 @@ def _price_step(
         return
     trading_day = to_ny(quote.at).date()
     store.save_quote(sec.symbol, trading_day, quote.price, quote.prev_close)
+    store.save_intraday(sec.symbol, quote.at, quote.price)
     stats.quotes += 1
     if trading_day != to_ny(now).date():
         return  # a stale quote (no trade yet today): no move to report

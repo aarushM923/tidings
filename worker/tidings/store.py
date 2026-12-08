@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, Protocol
 
@@ -61,6 +61,15 @@ class Store(Protocol):
     def save_event(self, event: EventDraft) -> Saved: ...
 
     def save_quote(self, symbol: str, day: date, close: Decimal, prev_close: Decimal) -> None: ...
+
+    def save_intraday(self, symbol: str, at: datetime, price: Decimal) -> None:
+        """Record a price at the time of its last trade, for the 1D and 1W charts. The same
+        trade time twice (no trade since the last tick) is stored once."""
+        ...
+
+    def prune_intraday(self, before: datetime) -> int:
+        """Delete intraday prices older than `before`. Returns how many were deleted."""
+        ...
 
     def save_news(self, items: Sequence[NewsItem]) -> int:
         """Store headlines (never article text). Returns how many were new."""
@@ -166,6 +175,19 @@ class PgStore:
             (symbol, day, close, prev_close),
         )
 
+    def save_intraday(self, symbol: str, at: datetime, price: Decimal) -> None:
+        self.conn.execute(
+            """
+            insert into public.quotes_intraday (symbol, at, price) values (%s, %s, %s)
+            on conflict (symbol, at) do nothing
+            """,
+            (symbol, at, price),
+        )
+
+    def prune_intraday(self, before: datetime) -> int:
+        cur = self.conn.execute("delete from public.quotes_intraday where at < %s", (before,))
+        return cur.rowcount
+
     def save_news(self, items: Sequence[NewsItem]) -> int:
         new = 0
         for n in items:
@@ -258,6 +280,7 @@ class MemoryStore:
     securities: list[Watched] = field(default_factory=list)  # what watched() returns
     events: dict[str, EventDraft] = field(default_factory=dict)
     quotes: dict[tuple[str, date], tuple[Decimal, Decimal]] = field(default_factory=dict)
+    intraday: dict[tuple[str, datetime], Decimal] = field(default_factory=dict)
     news: dict[tuple[str, str], NewsItem] = field(default_factory=dict)
     filings: dict[str, tuple[FilingRef, str, str | None]] = field(default_factory=dict)
     earnings: dict[tuple[str, int, int], EarningsRow] = field(default_factory=dict)
@@ -284,6 +307,15 @@ class MemoryStore:
 
     def save_quote(self, symbol: str, day: date, close: Decimal, prev_close: Decimal) -> None:
         self.quotes[(symbol, day)] = (close, prev_close)
+
+    def save_intraday(self, symbol: str, at: datetime, price: Decimal) -> None:
+        self.intraday.setdefault((symbol, at), price)
+
+    def prune_intraday(self, before: datetime) -> int:
+        old = [k for k in self.intraday if k[1] < before]
+        for k in old:
+            del self.intraday[k]
+        return len(old)
 
     def save_news(self, items: Sequence[NewsItem]) -> int:
         new = 0
