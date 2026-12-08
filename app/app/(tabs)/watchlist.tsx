@@ -14,9 +14,9 @@ import { Segmented } from '@/components/Segmented';
 import { Sparkline } from '@/components/Sparkline';
 import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
-import { events, FAKE_NOW, quotes } from '@/fake/market';
 import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
 import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
+import { useEvents, useNow, useQuotes } from '@/state/market';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
 
@@ -27,14 +27,21 @@ const SORTS = [
 
 export default function Watchlist() {
   const { watchlist, remove, nameFor } = useStore();
+  const now = useNow();
   const [sort, setSort] = useState<SortMode>('move');
+  const { data: quotes } = useQuotes(watchlist);
+  const { data: events } = useEvents(watchlist);
   const symbols = sortSymbols(watchlist, quotes, sort);
-  const asOf = quotes.SPY?.asOf;
+  // The newest price time on screen, for the "as of" line.
+  const asOf = Object.values(quotes).reduce<Date | undefined>(
+    (latest, q) => (!latest || q.asOf > latest ? q.asOf : latest),
+    undefined,
+  );
 
   return (
     <Screen
       title="Watchlist"
-      dateline={formatDateline(FAKE_NOW)}
+      dateline={formatDateline(now)}
       right={<Button kind="link" label="Add" onPress={() => router.push('/add')} />}
     >
       {symbols.length === 0 ? (
@@ -82,7 +89,7 @@ export default function Watchlist() {
                     <Txt variant="secondary" numberOfLines={1} style={{ marginTop: 6 }}>
                       {latest.title}
                       <Txt variant="secondary" tone="muted">
-                        {` · ${formatAge(latest.occurredAt, FAKE_NOW)}`}
+                        {` · ${formatAge(latest.occurredAt, now)}`}
                       </Txt>
                     </Txt>
                   ) : null}
