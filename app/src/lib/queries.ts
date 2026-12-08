@@ -153,3 +153,20 @@ export async function checkPhoneCode(
   });
   if (error) throw await functionError(error);
 }
+
+// --- Ask about a company (Phase 10) ------------------------------------------------------
+
+export type AskReply = {
+  outcome: 'answered' | 'declined' | 'no_answer' | 'limit' | 'budget';
+  text: string;
+  sources: { name: string; url: string | null }[];
+  remaining: number;
+};
+
+// Sends one question to the ask function. The question is not stored anywhere.
+export async function askQuestion(symbol: string, question: string): Promise<AskReply> {
+  const { data, error } = await supabase().functions.invoke<AskReply>('ask', { body: { symbol, question } });
+  if (error) throw await functionError(error);
+  if (!data) throw new Error(NETWORK_MESSAGE);
+  return data;
+}

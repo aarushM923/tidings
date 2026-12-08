@@ -313,3 +313,25 @@ open.
 - The summary prompt (RISK_FACTORS_V1) is new; SPEC 9.4 has no wording for it. It follows the
   filing summary's rules and adds "no judgment of how serious a risk is". The fallback states
   only counts and dates.
+
+## 2026-12-09: The ask function and the LLM cap (Phase 10)
+
+- One ledger, `llm_usage`, holds the tokens and cost of every LLM call from the worker jobs
+  and from ask. Both add up the New York month before calling the model and stop at $20
+  (SPEC 16); the worker then uses its templates and ask says questions are paused until the
+  1st. The worker writes its row after the job's own transaction, even when the job failed,
+  so a failed run's spending still counts. Until now the cap was only an estimate; nothing
+  enforced it.
+- ask uses only stored data: events from the last 90 days (at most 25), the 3 newest filings
+  with a stored excerpt (4,000 characters each), the last 3 fiscal years of revenue, gross
+  profit, net income, assets and liabilities, and a year of closes. The Sunday sync now
+  stores those yearly numbers for watched companies in `fundamentals`.
+- The answer must cite numbered sources and pass the worker's grounding rules, ported to
+  TypeScript: every number in it appears in a cited source, at most 80 words, no advice
+  words. One retry, then "Tidings has nothing stored that answers this question."
+- Questions about buying, selling or where the price is going are recognised by a pattern
+  and get the 5 most recent updates instead, without calling the model. A question about
+  what insiders bought or sold is a fact and is answered.
+- 20 questions a user per New York day, counted in `ask_log`. The question text is never
+  stored or logged.
+- The prompt version is ASK_V1. Same model as the worker (`claude-haiku-5-5`, or LLM_MODEL).

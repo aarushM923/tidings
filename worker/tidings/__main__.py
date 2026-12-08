@@ -70,7 +70,8 @@ def _run_sync(args: argparse.Namespace) -> int:
             return 0
         # Analyst trends need Finnhub; without a key the securities refresh still runs.
         market = _market() if settings.finnhub_api_key else None
-        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), now, market)
+        edgar = Edgar(sec_http)
+        run_sync(conn, LiveSources(edgar, wiki_http), now, market, facts=edgar)
     return 0
 
 
@@ -130,6 +131,37 @@ def _llm() -> Any:
     return AnthropicLLM(settings.anthropic_api_key, settings.llm_model)
 
 
+def _llm_within_budget(conn: psycopg.Connection[Any], now: datetime) -> Any:
+    """The LLM, or None when there is no key or this month's spending reached the $20 cap
+    (SPEC 16). With None every summary uses its plain template."""
+    from tidings.llm import budget
+
+    llm = _llm()
+    if llm is None:
+        return None
+    spent = budget.spent_this_month(conn, now)
+    if spent >= budget.MONTHLY_CAP_USD:
+        log.warning("LLM spending this month is $%.2f, at the cap: templates only", spent)
+        return None
+    return llm
+
+
+def _tokens(llm: Any) -> dict[str, int]:
+    """The job's tokens so far, for job_runs.stats."""
+    if llm is None:
+        return {}
+    return {"llm_input_tokens": llm.input_tokens, "llm_output_tokens": llm.output_tokens}
+
+
+def _record_llm(conn: psycopg.Connection[Any], llm: Any) -> None:
+    """Writes the job's tokens and cost to llm_usage. Called after the job's own transaction,
+    even when it failed, so the spending count never misses a call."""
+    from tidings.llm import budget
+
+    if llm is not None:
+        budget.record(conn, llm.model, llm.input_tokens, llm.output_tokens)
+
+
 def _run_tick(_args: argparse.Namespace) -> int:
     """Prices, news and filings for watched companies, then tier 1 dispatch."""
     from tidings import db
@@ -145,17 +177,21 @@ def _run_tick(_args: argparse.Namespace) -> int:
         log.info("tick: outside 6:00 to 22:00 New York time on a weekday, nothing to do")
         return 0
     settings = get_settings()
-    market, llm, history = _market(), _llm(), _history()
+    market, history = _market(), _history()
     with (
         make_client(settings.require("sec_contact_email")) as sec_http,
         db.connect(settings.require("database_url")) as conn,
     ):
-        stats = db.run_job(
-            conn,
-            "tick",
-            now,
-            lambda: run_tick(PgStore(conn), market, Edgar(sec_http), llm, now, history),
-        )
+        llm = _llm_within_budget(conn, now)
+
+        def work() -> dict[str, Any]:
+            result = run_tick(PgStore(conn), market, Edgar(sec_http), llm, now, history)
+            return {**result, **_tokens(llm)}
+
+        try:
+            stats = db.run_job(conn, "tick", now, work)
+        finally:
+            _record_llm(conn, llm)
         log.info("tick finished: %s", stats)
         # Tier 1 dispatch runs after the tick's events are saved, as its own job, so a
         # problem sending never undoes the events (SPEC 9.5).
@@ -379,16 +415,18 @@ def _run_ideas(args: argparse.Namespace) -> int:
         sec = Edgar(sec_http)
         facts = data.load_facts(sec, members, now)
         store = PgIdeasStore(conn)
-        result: dict[str, Any] = {}
+        llm = _llm_within_budget(conn, now)
 
         def work() -> dict[str, Any]:
-            run = live.run_ideas(store, members, directory, facts, _market(), sec, _llm(), now,
+            run = live.run_ideas(store, members, directory, facts, _market(), sec, llm, now,
                                  dry_run=args.dry_run)  # fmt: skip
-            result["run"] = run
             return {"picks": run.picks, "stored": run.stored, "as_of": str(run.as_of),
-                    "dry_run": args.dry_run}  # fmt: skip
+                    "dry_run": args.dry_run, **_tokens(llm)}  # fmt: skip
 
-        stats = db.run_job(conn, "ideas", now, work)
+        try:
+            stats = db.run_job(conn, "ideas", now, work)
+        finally:
+            _record_llm(conn, llm)
     log.info("ideas: %s", stats)
     return 0
 

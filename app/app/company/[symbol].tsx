@@ -210,7 +210,14 @@ export default function Company() {
         </>
       ) : null}
 
-      <View style={{ paddingHorizontal: space.side, paddingTop: 28 }}>
+      <View style={{ paddingHorizontal: space.side, paddingTop: 20 }}>
+        <Button
+          kind="link"
+          label={`Ask a question about ${symbol}`}
+          onPress={() => router.push({ pathname: '/ask/[symbol]', params: { symbol } })}
+        />
+      </View>
+      <View style={{ paddingHorizontal: space.side, paddingTop: 8 }}>
         {watching ? (
           <Button
             kind="secondary"
