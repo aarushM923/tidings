@@ -23,16 +23,18 @@
 
 ## Next
 
-1. Owner: gates H1 and H2 (accounts, keys, Docker, SEC contact email).
-2. Owner: start H3 (Twilio toll-free verification) and H4 (Apple and Google accounts).
-3. Done: pushed to github.com/aarushM923/tidings; CI is green (worker, app, Supabase, secret scan).
-4. Run `make dev` and open the app on the owner's phone with Expo Go.
-5. Then Phase 1: design system and static screens.
+1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
+2. Done: pushed to github.com/aarushM923/tidings; CI is green (worker, app, Supabase, secret scan).
+3. Done: the app opens on the owner's iPhone in Expo Go (`npx expo start --go --tunnel` from `app/`).
+4. Owner: replace the Supabase secret key and the Anthropic key, which were pasted in chat,
+   then rerun `check_keys.py`. After that, the keys get copied into GitHub Actions secrets.
+5. Owner: H3 (Twilio toll-free verification) and H4 (Apple and Google accounts). These do
+   not block Phase 1.
+6. Phase 1: design system and static screens with fake data, ending at gate H6.
 
 ## Open questions
 
-- Phase 0 acceptance needs `make dev` working on the owner's phone (needs Docker and H1)
-  and H3 and H4 submitted. Not yet done.
+- Phase 0 acceptance still needs H3 and H4 submitted by the owner.
 - Supabase's built-in email only reaches project team members, so the Resend domain from
   gate H5 is needed before anyone other than the owner can sign up (see DECISIONS).
 - Push notifications cannot be tested in Expo Go; Phase 4 needs an EAS development build.

@@ -32,3 +32,13 @@ No endpoint the spec treats as free is now paid. Differences:
 - Expo SDK 58 is current. Expo Go cannot receive remote push notifications, so push testing in Phase 4 needs an EAS development build (free tier: 15 iOS and 15 Android builds a month).
 - Google Play requires new personal accounts to run a closed test with at least 12 testers for 14 days before production. Fits Phase 9 since launch is closed testing anyway.
 - Resend free is 100 a day; daily digests to 500 users need Pro ($20 a month), as the spec already says.
+
+## Phase 0 setup with the owner (2026-12-07)
+
+- Hosted Supabase project is in us-west-2 with row level security on by default and no automatic Data API grants. Reason: closest region to the owner; every table must opt in to access through RLS policies.
+- Supabase now issues `sb_publishable_` and `sb_secret_` keys; they go in the existing `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` variables. Reason: the legacy anon and service_role keys are being retired in early 2027.
+- `DATABASE_URL` is left for Phase 2, when the worker first writes to the database. Reason: nothing reads it before then, and the owner types the password into it himself.
+- Docker Desktop runs without Rosetta. Reason: Rosetta failed to install on this Mac, and the Supabase images are built for Apple silicon anyway.
+- `worker/scripts/check_keys.py` makes one small live request per service and prints only ok or the HTTP error, never a key. Reason: lets the owner confirm keys on purpose; tests still never call real services.
+- The app is opened on the owner's phone with `npx expo start --go --tunnel`, with `@expo/ngrok` as an app dev dependency. Reason: the owner's phone is on cellular data, so it cannot reach the laptop over local Wi-Fi.
+- Expo Go and the Expo CLI must both be signed in to the owner's Expo account. Reason: Expo Go refuses to open the project otherwise.

@@ -17,7 +17,7 @@ setup:  ## Install everything: worker venv, app packages, Supabase CLI
 	cd app && npm install
 
 dev: db-start  ## Start local Supabase (needs Docker running) and the Expo dev server
-	cd app && npx expo start
+	cd app && npx expo start --go --tunnel
 
 db-start:  ## Start the local Supabase stack in Docker
 	$(SUPABASE) start
