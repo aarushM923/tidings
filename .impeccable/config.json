@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "supabase/templates/code.html"
+        ],
+        "createdAt": "2026-12-08T07:26:36.601Z",
+        "reason": "SPEC 12.3 sets paper #FAF8F3 as the app background; owner approved the design at gate H6 on 2026-12-08; the email matches the app"
+      },
+      {
+        "rule": "overused-font",
+        "value": "helvetica",
+        "files": [
+          "supabase/templates/code.html"
+        ],
+        "createdAt": "2026-12-08T07:26:36.612Z",
+        "reason": "Email clients cannot load the bundled IBM Plex Sans; Helvetica/Arial is the system sans fallback for email"
+      }
+    ]
+  }
+}
