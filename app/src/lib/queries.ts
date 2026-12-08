@@ -121,3 +121,35 @@ export async function deleteAccount(): Promise<void> {
   const { error } = await supabase().functions.invoke('delete-account', { method: 'POST' });
   if (error) throw error;
 }
+
+// --- phone number for texts (SPEC 10.4) -------------------------------------------------
+
+// The function answers errors as {"error": "<a sentence for the user>"}; show that sentence.
+async function functionError(error: unknown): Promise<Error> {
+  const context = (error as { context?: Response }).context;
+  if (context && typeof context.json === 'function') {
+    const body = await context.json().catch(() => null);
+    if (body && typeof body.error === 'string') return new Error(body.error);
+  }
+  return new Error(NETWORK_MESSAGE);
+}
+
+// Texts a 6-digit code to the number (Twilio Verify, through the verify-phone function).
+export async function sendPhoneCode(phone: string): Promise<void> {
+  const { error } = await supabase().functions.invoke('verify-phone', { body: { action: 'send', phone } });
+  if (error) throw await functionError(error);
+}
+
+// Checks the code. A right code saves the number, turns texts on and stores the consent
+// with the exact words the user agreed to.
+export async function checkPhoneCode(
+  phone: string,
+  code: string,
+  reach: 'text' | 'both',
+  consent: { version: string; text: string },
+): Promise<void> {
+  const { error } = await supabase().functions.invoke('verify-phone', {
+    body: { action: 'check', phone, code, reach, consent },
+  });
+  if (error) throw await functionError(error);
+}

@@ -117,6 +117,21 @@
 - Tests: 288 worker tests (dispatch, rules, senders, digest and weekly, plus database
   runs), 58 database checks, 268 app tests.
 
+### Phase 5: texts (built 2026-12-09; acceptance waits on gate H3 approval)
+
+- `verify-phone` Edge Function: texts a 6-digit code through Twilio Verify, then checks it.
+  A right code saves the number, turns texts on and stores the consent with its exact
+  wording, version and time. The first text confirms the opt-in and repeats STOP and HELP.
+- `twilio-inbound` Edge Function: checks Twilio's signature, then STOP (and STOPALL,
+  UNSUBSCRIBE, CANCEL, END, QUIT) turns texts off, START (UNSTOP, YES) turns them back on,
+  HELP (INFO) answers with the support email. Every change is stored in `consents`.
+- App: "How should we reach you?" sends the code, the code screen checks it.
+- Worker: texts only go to confirmed numbers; the daily cap of 2 was already tested; texts
+  stop for everyone past $50 in a month (2,500 texts at 2 cents) and the job logs an error.
+- Real texts need `SMS_LIVE=true` and live mode, so nothing goes out before H3 approval.
+- Tests: every keyword, the Twilio signature (hand-computed), the consent wording matching
+  the app word for word, the monthly budget.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -141,6 +156,10 @@
 11. Phase 4 acceptance: the owner and his dad get every message type on real phones, and
     one-click unsubscribe works from Gmail. Push works in Expo Go on iPhone; Android phones
     need a development build (Expo removed push from Expo Go on Android).
+
+12. Owner, gate H3 (after approval): the steps "When Twilio approves" in `docs/GATES.md`.
+    Then Phase 5 acceptance: a real alert text reaches the owner, STOP turns texts off and
+    START turns them back on.
 
 ## Open questions
 

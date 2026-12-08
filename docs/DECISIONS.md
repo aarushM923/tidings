@@ -208,3 +208,22 @@ this entry is what the app follows.
 - Local Supabase: the CLI copies the hosted project's image versions into
   `supabase/.temp/` (gitignored) and then stalls downloading them. The pins for Postgres and
   PostgREST were set aside (`*.hosted`) so the local stack uses the images on this Mac.
+
+## Phase 5: texts (2026-12-09)
+
+- Phone codes use Twilio Verify, not codes we generate and store. Reason: Verify handles
+  expiry, retries and fraud limits, and costs about 5 cents a check.
+- The phone check lives in the `verify-phone` Edge Function, which writes the profile and
+  the consent with the service role. Reason: the app may not set `phone`,
+  `phone_verified_at` or consents itself, so a confirmed number can only come from a right
+  code.
+- The function refuses the check unless the consent text sent by the app is the stored
+  wording, word for word. Reason: the record must match what the person saw.
+- Keyword matching is on the whole message ("Stop." counts, "please stop sending" does not),
+  following the carrier list (STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT; START, UNSTOP,
+  YES; HELP, INFO). Twilio also blocks texts to a number after STOP on its own, so the
+  function sends no second reply to STOP.
+- START only turns texts back on for a number confirmed with a code.
+- The monthly text budget counts 2 cents a text (the price plus carrier fees with a margin),
+  so $50 is 2,500 texts. Past it, texts are capped for everyone until the 1st of next month
+  (New York time) and the dispatch job logs an error the owner sees in GitHub.

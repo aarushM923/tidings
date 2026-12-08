@@ -25,6 +25,7 @@ from tidings.clock import to_ny
 from tidings.delivery.messages import Links, alert_message
 from tidings.delivery.model import Alert, AlertEvent, Channel, Recipient, Status
 from tidings.delivery.rules import (
+    CAPS,
     HELD,
     Planned,
     channels_for,
@@ -43,6 +44,18 @@ log = logging.getLogger(__name__)
 # keeps someone who adds a stock in the evening from getting that morning's news pushed.
 WINDOW = timedelta(hours=12)
 RECEIPT_DELAY = timedelta(minutes=15)  # Expo asks to wait about 15 minutes for receipts
+
+# Texts stop for everyone past $50 in a month (SPEC 16). A toll-free text costs about 1 cent
+# plus carrier fees; counting 2 cents each keeps a margin: 50 / 0.02 = 2,500 texts.
+TEXT_BUDGET_DOLLARS = 50
+TEXT_COST_DOLLARS = 0.02
+MAX_TEXTS_PER_MONTH = int(TEXT_BUDGET_DOLLARS / TEXT_COST_DOLLARS)
+
+
+def month_start(now: datetime) -> datetime:
+    """Midnight on the 1st of this month in New York, in UTC."""
+    ny = to_ny(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return ny.astimezone(UTC)
 
 
 def _trading_day(e: AlertEvent) -> date:
@@ -108,6 +121,16 @@ def run_dispatch(
             if not new and not held:
                 continue
             sent_today = store.sent_count(r.user_id, channel, start, end)
+            if channel == "sms" and store.texts_sent_since(month_start(now)) >= MAX_TEXTS_PER_MONTH:
+                # Over budget: texts are capped (they wait for the digest) and the owner is
+                # told through a failed-looking log line and the job's stats.
+                if not stats["text_budget_reached"]:
+                    log.error(
+                        "Text budget of $%d this month reached; texts are paused",
+                        TEXT_BUDGET_DOLLARS,
+                    )
+                stats["text_budget_reached"] = 1
+                sent_today = CAPS["sms"]
             plan = plan_channel(channel, new, [h.alert for h in held], sent_today, quiet)
             for p in plan:
                 _carry_out(store, senders, links, r, channel, p, held, now, stats, commit)

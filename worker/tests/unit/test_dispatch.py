@@ -252,3 +252,24 @@ def test_no_channels_means_no_rows() -> None:
     store, _, senders = setup(filing("MSFT", 1, NOON), push_tokens=())
     assert run_dispatch(store, senders, Links(), NOON) == {}
     assert store.rows == []
+
+
+def test_texts_stop_for_the_month_at_the_budget() -> None:
+    from tidings.delivery.dispatch import MAX_TEXTS_PER_MONTH, month_start
+    from tidings.delivery.store import DeliveryRow
+
+    assert MAX_TEXTS_PER_MONTH == 2500  # $50 at 2 cents a text
+    assert month_start(NOON) == datetime(2026, 12, 1, 5, 0, tzinfo=UTC)  # midnight New York
+    store, console, senders = setup(
+        filing("MSFT", 1, NOON), push_tokens=(), sms_on=True, phone="+14155550123"
+    )
+    # 2,500 texts already sent to other people this month.
+    store.add([DeliveryRow(f"other-{i}", "sms", "sent", event_id=f"x{i}", sent_at=NOON)
+               for i in range(MAX_TEXTS_PER_MONTH)])  # fmt: skip
+    stats = run_dispatch(store, senders, Links(), NOON)
+    assert stats == {"text_budget_reached": 1, "capped": 1}
+    assert console.sent == []
+    # A new month starts the count again.
+    january = datetime(2027, 1, 4, 17, 0, tzinfo=UTC)
+    store.events = [filing("MSFT", 2, january)]
+    assert run_dispatch(store, senders, Links(), january) == {"sent": 1}

@@ -2,7 +2,7 @@
 // iOS and Android can fill the code in from the email or text automatically.
 // "Send a new code" unlocks after 30 seconds (SPEC 12.1).
 // The email code is checked by Supabase; a right code signs the user in. The text-message
-// check (channel=sms) arrives with texts in Phase 5.
+// code (channel=sms) is checked by the verify-phone function, which then turns texts on.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -18,8 +18,11 @@ const RESEND_AFTER_SECONDS = 30;
 
 export default function Code() {
   // The email (or, for texts, the phone number) comes from app state, never the address.
-  const { channel = 'email' } = useLocalSearchParams<{ channel?: string }>();
-  const { verifyCode, sendCode, pending, profile } = useStore();
+  const { channel = 'email', next: after = 'notifications' } = useLocalSearchParams<{
+    channel?: string;
+    next?: string;
+  }>();
+  const { verifyCode, sendCode, pending, pendingPhone, sendPhoneCode, confirmPhone } = useStore();
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(RESEND_AFTER_SECONDS);
   const [checking, setChecking] = useState(false);
@@ -35,11 +38,20 @@ export default function Code() {
 
   const ready = /^\d{6}$/.test(code) && !checking;
 
-  const to = channel === 'sms' ? (profile.phone ?? '') : (pending?.email ?? '');
+  const to = channel === 'sms' ? (pendingPhone?.phone ?? '') : (pending?.email ?? '');
 
   const next = async () => {
     if (channel === 'sms') {
-      router.push('/notifications');
+      setChecking(true);
+      setProblem(null);
+      const message = await confirmPhone(code);
+      setChecking(false);
+      if (message) {
+        setProblem(message);
+        return;
+      }
+      if (after === 'settings') router.replace('/settings');
+      else router.push('/notifications');
       return;
     }
     setChecking(true);
@@ -58,6 +70,13 @@ export default function Code() {
   const resend = async () => {
     setWait(RESEND_AFTER_SECONDS);
     setProblem(null);
+    if (channel === 'sms') {
+      if (!pendingPhone) return;
+      const message = await sendPhoneCode(pendingPhone.phone, pendingPhone.reach);
+      if (message) setProblem(message);
+      else setNote('A new code is on its way. The old one no longer works.');
+      return;
+    }
     if (!pending) return;
     const message = await sendCode(pending.email, { createUser: pending.createUser, name: pending.name });
     if (message) setProblem(message);
@@ -66,6 +85,7 @@ export default function Code() {
 
   // Opened without a code having been sent (a reload of the web preview): start again.
   if (channel !== 'sms' && !pending) return <Redirect href="/name" />;
+  if (channel === 'sms' && !pendingPhone) return <Redirect href="/reach" />;
 
   return (
     <Step

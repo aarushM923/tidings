@@ -21,6 +21,7 @@ import {
 import { Alert } from 'react-native';
 
 import { DEFAULT_WATCHLIST, searchSecurities, securityFor } from '@/fake/market';
+import { SMS_CONSENT_TEXT, SMS_CONSENT_VERSION } from '@/lib/consent';
 import * as q from '@/lib/queries';
 import type { Listing } from '@/lib/queries';
 import { backendConfigured, supabase } from '@/lib/supabase';
@@ -50,6 +51,10 @@ export type AuthState = 'loading' | 'signedOut' | 'signedIn';
 // email address never shows up in a web address bar or browser history.
 export type PendingSignIn = { email: string; createUser: boolean; name?: string };
 
+// A phone number a code was just texted to, waiting for the code (kept out of the address
+// for the same reason as the email).
+export type PendingPhone = { phone: string; reach: 'text' | 'both' };
+
 type Store = {
   auth: AuthState;
   // True in account mode (data from Supabase), false in sample mode (src/fake/ data).
@@ -70,6 +75,10 @@ type Store = {
   verifyCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  // Texts: send a code to a number, then confirm it. Both return a sentence to show, or null.
+  pendingPhone: PendingPhone | null;
+  sendPhoneCode: (phone: string, reach: 'text' | 'both') => Promise<string | null>;
+  confirmPhone: (code: string) => Promise<string | null>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -97,6 +106,7 @@ export function StoreProvider({
   const [watchlist, setWatchlist] = useState<string[]>(remote ? [] : initialWatchlist);
   const [profile, setProfile] = useState<Profile>(remote ? EMPTY_PROFILE : SAMPLE_PROFILE);
   const [pending, setPending] = useState<PendingSignIn | null>(null);
+  const [pendingPhone, setPendingPhone] = useState<PendingPhone | null>(null);
   // Names of every stock the app has seen, so rows can show "Apple Inc." for AAPL.
   const known = useRef(new Map<string, Listing>());
 
@@ -213,6 +223,34 @@ export function StoreProvider({
       }
     };
 
+    const sendPhoneCode = async (phone: string, reach: 'text' | 'both') => {
+      if (remote) {
+        try {
+          await q.sendPhoneCode(phone);
+        } catch (e) {
+          return (e as Error).message;
+        }
+      }
+      setPendingPhone({ phone, reach });
+      return null;
+    };
+
+    const confirmPhone = async (code: string) => {
+      if (!pendingPhone) return 'Enter your number again.';
+      const { phone, reach } = pendingPhone;
+      if (remote) {
+        try {
+          await q.checkPhoneCode(phone, code, reach, { version: SMS_CONSENT_VERSION, text: SMS_CONSENT_TEXT });
+        } catch (e) {
+          return (e as Error).message;
+        }
+      }
+      // The server already saved these; this updates the screen to match.
+      setProfile((p) => ({ ...p, phone, reach }));
+      setPendingPhone(null);
+      return null;
+    };
+
     return {
       auth,
       remote,
@@ -229,6 +267,9 @@ export function StoreProvider({
       listings,
 
       pending,
+      pendingPhone,
+      sendPhoneCode,
+      confirmPhone,
       sendCode: async (email, opts) => {
         const message = remote ? await q.sendCode(email, opts) : null;
         if (message === null) setPending({ email, ...opts });
@@ -263,7 +304,7 @@ export function StoreProvider({
         }
       },
     };
-  }, [auth, watchlist, profile, pending, remote, userId, remember, loadAccount, search, listings]);
+  }, [auth, watchlist, profile, pending, pendingPhone, remote, userId, remember, loadAccount, search, listings]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

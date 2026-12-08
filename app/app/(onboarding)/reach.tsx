@@ -26,7 +26,7 @@ const OPTIONS: { value: Reach; label: string; note: string }[] = [
 ];
 
 export default function ReachStep() {
-  const { update } = useStore();
+  const { update, sendPhoneCode } = useStore();
   // ?choice=both opens with a choice already made, for links like "Turn on texts" in Settings.
   const { choice } = useLocalSearchParams<{ choice?: string }>();
   const initial = OPTIONS.find((o) => o.value === choice)?.value ?? null;
@@ -37,11 +37,26 @@ export default function ReachStep() {
   const e164 = toE164US(phone);
   const ready = reach !== null && (!wantsText || (e164 !== null && consent));
 
-  const next = () => {
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const next = async () => {
     if (!reach) return;
-    update({ reach, phone: wantsText ? e164 : null });
-    if (wantsText && e164) router.push({ pathname: '/code', params: { channel: 'sms' } });
-    else router.push('/notifications');
+    if (!wantsText || !e164) {
+      update({ reach });
+      router.push('/notifications');
+      return;
+    }
+    // Texts are turned on only after the code is confirmed (the verify-phone function).
+    setSending(true);
+    setProblem(null);
+    const message = await sendPhoneCode(e164, reach === 'both' ? 'both' : 'text');
+    setSending(false);
+    if (message) {
+      setProblem(message);
+      return;
+    }
+    router.push({ pathname: '/code', params: { channel: 'sms', next: choice ? 'settings' : 'notifications' } });
   };
 
   return (
@@ -49,7 +64,7 @@ export default function ReachStep() {
       step={4}
       title="How should we reach you?"
       intro="You can change this in Settings."
-      footer={<Button label={wantsText ? 'Send code by text' : 'Continue'} disabled={!ready} onPress={next} />}
+      footer={<Button label={wantsText ? 'Send code by text' : 'Continue'} disabled={!ready || sending} onPress={() => void next()} />}
     >
       <RadioList options={OPTIONS} value={reach} onChange={setReach} accessibilityLabel="How should we reach you" />
       {wantsText ? (
@@ -68,6 +83,11 @@ export default function ReachStep() {
           <Txt variant="small" tone="muted">
             We send a code to confirm the number before any alert. Texts never include links or ads.
           </Txt>
+          {problem ? (
+            <Txt variant="secondary" tone="down" accessibilityRole="alert">
+              {problem}
+            </Txt>
+          ) : null}
         </View>
       ) : null}
     </Step>

@@ -85,6 +85,10 @@ class DeliveryStore(Protocol):
 
     def bundle_sent(self, user_id: str, bundle_key: str, channel: Channel) -> bool: ...
 
+    def texts_sent_since(self, start: datetime) -> int:
+        """Text messages sent to anyone since `start` (for the monthly budget)."""
+        ...
+
     def last_bundle_at(self, user_id: str, bundle: str) -> datetime | None: ...
 
     def invalidate_tokens(self, tokens: Sequence[str], at: datetime) -> None: ...
@@ -129,7 +133,9 @@ class PgDeliveryStore:
         rows = self.conn.execute(
             """
             select p.id::text, p.email, p.timezone, p.quiet_start, p.quiet_end, p.sensitivity,
-              p.email_on, p.instant_email_on, p.push_on, p.sms_on, p.digest_on, p.weekly_on,
+              p.email_on, p.instant_email_on, p.push_on,
+              -- Texts only go to a number confirmed with a code (phone-verify).
+              p.sms_on and p.phone_verified_at is not null, p.digest_on, p.weekly_on,
               p.phone,
               array(select t.token from public.push_tokens t
                     where t.user_id = p.id and t.invalid_at is null order by t.created_at),
@@ -281,6 +287,16 @@ class PgDeliveryStore:
             """,
             (status, message_id, provider_id, sent_at, error, list(row_ids)),
         )
+
+    def texts_sent_since(self, start: datetime) -> int:
+        row = self.conn.execute(
+            """
+            select count(distinct coalesce(message_id::text, id::text)) from public.deliveries
+            where channel = 'sms' and status = 'sent' and sent_at >= %s
+            """,
+            (start,),
+        ).fetchone()
+        return int(row[0]) if row else 0
 
     def bundle_sent(self, user_id: str, bundle_key: str, channel: Channel) -> bool:
         row = self.conn.execute(
@@ -480,6 +496,18 @@ class MemoryDeliveryStore:
                 r["provider_id"] = provider_id or r["provider_id"]
                 r["sent_at"] = sent_at or r["sent_at"]
                 r["error"] = error
+
+    def texts_sent_since(self, start: datetime) -> int:
+        return len(
+            {
+                r["message_id"] or r["id"]
+                for r in self.rows
+                if r["channel"] == "sms"
+                and r["status"] == "sent"
+                and r["sent_at"] is not None
+                and r["sent_at"] >= start
+            }
+        )
 
     def bundle_sent(self, user_id: str, bundle_key: str, channel: Channel) -> bool:
         return any(

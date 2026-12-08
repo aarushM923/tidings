@@ -48,6 +48,16 @@ US carriers only deliver texts from a toll-free number after it is verified.
    service (Verify > Services > Create, name "Tidings") and copy its Service SID.
 5. Tell Claude Code when it is approved; texts stay console-only until then.
 
+### When Twilio approves (Phase 5)
+
+1. Verify > Services > Create, name "Tidings", 6-digit codes. Copy its Service SID.
+2. In Supabase > Edge Functions > Secrets add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
+   TWILIO_VERIFY_SERVICE_SID, TWILIO_FROM_NUMBER (+18554634568), SUPPORT_EMAIL and
+   SMS_LIVE=true. Claude Code then deploys `verify-phone` and `twilio-inbound`.
+3. Phone Numbers > the toll-free number > Messaging > "A message comes in": Webhook, POST,
+   `https://<project>.supabase.co/functions/v1/twilio-inbound`.
+4. Set the GitHub variable SMS_LIVE to true so the worker sends alert texts.
+
 The opt-in screenshot is added once the consent screen exists (Phase 1). Twilio accepts a
 hosted image URL; we will host it on the GitHub Pages site with the legal pages.
 
