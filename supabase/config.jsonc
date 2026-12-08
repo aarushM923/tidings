@@ -471,6 +471,15 @@
     // },
   },
 
+  // Functions reached without a Supabase sign-in. Each does its own check instead: open
+  // only redirects to app screens, unsubscribe needs a signed link, and resend-webhook
+  // needs Resend's signature.
+  "functions": {
+    "open": { "verify_jwt": false },
+    "unsubscribe": { "verify_jwt": false },
+    "resend-webhook": { "verify_jwt": false },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
