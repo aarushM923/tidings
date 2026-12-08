@@ -110,3 +110,26 @@ Tidings: You will not get more texts. Reply START to turn them back on.
    closed test anyway, so start recruiting 12 or more testers from the first users early.
 3. Tell Claude Code when both are approved. Nothing is submitted to either store without
    asking you first.
+
+## H5. Domain and email (start of Phase 4)
+
+Until this is done, every email is only printed in the worker's log. About $12 a year.
+
+1. Buy a domain for sending, for example `tidings-updates.com`, at any registrar
+   (Cloudflare, Namecheap or Porkbun all work).
+2. In Resend (resend.com), Domains, Add domain. Resend shows 3 or 4 DNS records (SPF, DKIM
+   and an MX for bounces). Add each one at the registrar exactly as shown, then press
+   Verify in Resend. It can take up to an hour.
+3. In Resend, API keys, create a key with "Sending access" for that domain.
+4. In Resend, Webhooks, add an endpoint:
+   `https://aalsmdqibcaeimsmqjaf.supabase.co/functions/v1/resend-webhook`, with the events
+   delivered, opened, clicked, bounced and complained. Copy its signing secret (it starts
+   with `whsec_`).
+5. Put these in `.env`: `RESEND_API_KEY`, `EMAIL_DOMAIN` (the domain only),
+   `RESEND_WEBHOOK_SECRET`, and `UNSUBSCRIBE_SIGNING_SECRET` (any long random text; Claude
+   Code can make one). Then run `make github-secrets`.
+6. Tell Claude Code it is done. It sets the same two secrets on the Edge Functions,
+   deploys them, and turns on live mode for your account only
+   (`DELIVERY_MODE=live`, `DELIVERY_ALLOWLIST=<your user id>`).
+7. Move to Resend Pro once sends pass 100 a day (the free plan stops there).
+

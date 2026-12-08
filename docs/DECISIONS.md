@@ -161,3 +161,50 @@ this entry is what the app follows.
 - SPEC 4 and 17 now allow optional share counts, used only by the check-up. Cost basis stays out. Reason: concentration and cost checks need amounts; cost basis is not needed and is more sensitive.
 - New gate H12: a securities lawyer reviews the check-up before `CHECKUP_ENABLED` turns on. Reason: unlike Ideas, the check-up uses a user's own holdings, so it sits closer to personalized advice.
 - The Ideas rules (11.3, 11.4, 11.6) are unchanged. Not a post-registration change.
+
+## Phase 4 (started 2026-12-09)
+
+- Phase 4 is built while Phase 3's acceptance week runs, at the owner's request ("ok now
+  go"). The week of review and the duplicate check still have to pass before Phase 4 is
+  accepted. Nothing is sent to anyone while building: `DELIVERY_MODE=console` prints
+  messages, and live sends go only to user ids in `DELIVERY_ALLOWLIST` (the owner).
+- A price move alerts again at each new multiple of the threshold, so "never twice on the
+  same channel" is checked per level: `deliveries.alert_level`, stored negative for a fall.
+  Reason: SPEC 9.2 wants 3%, 6% and 9% alerts from one event, and a move that reverses
+  during the day must count afresh.
+- Each message has a `message_id`; rows sent together share it, so a merged message counts
+  once against the daily cap. Digests and weekly summaries use a `bundle_key` such as
+  `digest:2026-12-09` with its own unique index. Reason: SPEC 9.5, every job idempotent.
+- A run writes its rows as `queued` before sending and only sends what it inserted. Sends
+  are never retried; a failure is stored as `failed`. Reason: a retry after a timeout could
+  deliver the same message twice.
+- Only tier 1 events from the last 12 hours are dispatched, and a price move only on its
+  own trading day. Reason: covers a few missed ticks without pushing old news to someone
+  who adds a stock in the evening.
+- Merged messages: the push title is "3 updates" and the body lists them ("AAPL down 6.2%,
+  MSFT 8-K, NVDA earnings beat"); the email subject is "AAPL down 6.2%, MSFT 8-K and NVDA
+  earnings beat". Reason: the spec's single line split into title and body, without the
+  colon the owner asked to avoid.
+- When held alerts include the same move at two levels, it is told once with the latest
+  numbers.
+- A user's first digest looks back 24 hours. "Earnings this week" lists the upcoming
+  reports the earnings job has found (1 or 2 trading days ahead).
+- The weekly push goes to users with both the weekly summary and notifications on.
+- Email links go through the `open` Edge Function, which redirects to `tidings://...`,
+  because mail apps do not open app links. It only allows the app's own screens.
+- The unsubscribe link acts when opened and answers in plain text. Reason: Supabase serves
+  pages on its own domain as plain text, so a confirm page with a button is not possible
+  there. Risk: a mail scanner that opens links could unsubscribe someone; revisit once the
+  domain from H5 can host a confirm page. One-click unsubscribe from Gmail uses POST.
+- A spam complaint turns email off, like a hard bounce. Reason: emailing someone who marked
+  the mail as spam hurts delivery for everyone.
+- Texts need `SMS_LIVE=true` on top of live mode. Reason: the toll-free number is not
+  verified yet (H3), and unverified sends are blocked by carriers.
+- Created the Expo project `@aarushm923/tidings` on the owner's Expo account (`eas init`),
+  so phones can get push tokens. Its id is in `app/app.json` (it is not a secret).
+- The app registers its token through a database function, `register_push_token`, which
+  moves a token to the signed-in account. Reason: a phone that changes account must stop
+  getting the old account's alerts.
+- Local Supabase: the CLI copies the hosted project's image versions into
+  `supabase/.temp/` (gitignored) and then stalls downloading them. The pins for Postgres and
+  PostgREST were set aside (`*.hosted`) so the local stack uses the images on this Mac.

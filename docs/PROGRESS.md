@@ -96,6 +96,27 @@
 - Tests: 205 worker unit tests, 12 worker database tests, 253 app tests (new: chart ranges,
   drag position, event dots, card contrast).
 
+### Phase 4: push and email (built 2026-12-09; acceptance waits on gate H5 and real devices)
+
+- Dispatch at the end of every tick (`worker/tidings/delivery/`): price alerts at each new
+  multiple of the user's threshold, caps of 4 pushes, 4 instant emails and 2 texts a day,
+  quiet hours that hold pushes and texts and release them merged at the end, 3 or more
+  alerts merged into one message. Every SPEC 10.2 case has a test.
+- Senders: Expo push (with receipt checks that drop uninstalled phones), Resend email with
+  the one-click unsubscribe headers, Twilio text. A console sender prints instead; real
+  sends happen only in live mode and only for user ids on the allowlist.
+- Daily digest (weekdays 7:00) and weekly summary email and push (Saturday 9:00), in the
+  design system's colors and fonts, with a plain-text part.
+- Edge Functions: `open` (email links into the app), `unsubscribe` (signed links, one
+  click), `resend-webhook` (opens, clicks, bounces). Written and tested; not yet deployed.
+- Database: `deliveries` keyed per alert level, message and bundle; `push_tickets`;
+  `register_push_token`. Pushed to the hosted database.
+- App: the notifications step and the Settings switch ask for permission and save the
+  phone's token; tapping a notification opens its screen and is logged. Linked to the Expo
+  project `@aarushm923/tidings`.
+- Tests: 288 worker tests (dispatch, rules, senders, digest and weekly, plus database
+  runs), 58 database checks, 268 app tests.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -114,8 +135,12 @@
    Company screens) and reports anything wrong or missing. The worker's duplicate check
    (`select dedupe_key, count(*) from events group by 1 having count(*) > 1`) must find
    none. Then Phase 4.
-9. Optional for the owner: a free Tiingo API key in `.env` (TIINGO_API_KEY) so charts show
-   the past year right away instead of filling in day by day.
+9. Done: Tiingo key added; charts show the past year.
+10. Owner, gate H5: buy the sending domain and set up Resend (`docs/GATES.md`, H5). Then
+    Claude Code deploys the email functions and turns on live mode for the owner only.
+11. Phase 4 acceptance: the owner and his dad get every message type on real phones, and
+    one-click unsubscribe works from Gmail. Push works in Expo Go on iPhone; Android phones
+    need a development build (Expo removed push from Expo Go on Android).
 
 ## Open questions
 
@@ -123,7 +148,8 @@
 - Sign-in email goes through Resend without a domain, so it reaches only the owner's own
   email. The Resend domain from gate H5 is needed before anyone else can sign up (see
   DECISIONS).
-- Push notifications cannot be tested in Expo Go; Phase 4 needs an EAS development build.
+- Push works in Expo Go on iPhone only. If the owner's dad uses Android, he needs a
+  development build (`eas build --profile development`), which is free on Expo's plan.
 - Data license (H7): recommended option costs about $250 to $500 a month, well above the
   SPEC 16 running cost. The owner decides before launch.
 - LLM sentences may name a headline's subject even when it is a word the app's own copy
