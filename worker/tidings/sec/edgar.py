@@ -1,8 +1,10 @@
 """SEC EDGAR client (SPEC 8.2).
 
 The SEC asks every automated client to say who it is in the User-Agent header, with a
-contact email, and to stay under 10 requests a second. Every download is kept under
-worker/data/cache/sec/ so a rerun does not fetch it again.
+contact email, and to stay under 10 requests a second; this client stays at 5. Every download
+is kept under worker/data/cache/sec/ so a rerun does not fetch it again. Filing documents
+never change once filed, so they are kept for good; a company's filing list is kept for 10
+minutes.
 """
 
 from __future__ import annotations
@@ -18,12 +20,22 @@ import httpx
 
 from tidings.config import APP_NAME, DATA_DIR
 from tidings.http import cached_get_text
+from tidings.market.ratelimit import RateLimiter
+from tidings.sec.filing_text import FilingDoc, parse_index
+from tidings.sec.submissions import FilingRef, parse_submissions
 
 TICKERS_EXCHANGE_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
 SEC_CACHE_DIR = DATA_DIR / "cache" / "sec"
 
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
+
 # The ticker list changes a little every day; a day-old copy is fine for a weekly job.
 TICKER_LIST_MAX_AGE = timedelta(hours=20)
+# The tick job runs every 15 minutes; a 10-minute-old filing list is never reused by the next
+# run but saves a second download within one run.
+SUBMISSIONS_MAX_AGE = timedelta(minutes=10)
+FOREVER = timedelta(days=36500)
+REQUESTS_PER_SECOND = 5
 
 
 def make_client(contact_email: str) -> httpx.Client:
@@ -46,6 +58,20 @@ class Edgar:
         self._client = client
         self._cache_dir = cache_dir
         self._sleep = sleep
+        self._limiter = RateLimiter(REQUESTS_PER_SECOND, 1.0, sleep=sleep)
+        self.downloads = 0  # requests that went to SEC (cache hits do not count)
+
+    def _get(self, url: str, cache_file: Path, max_age: timedelta, now: datetime) -> str:
+        fresh = (
+            cache_file.exists()
+            and now - datetime.fromtimestamp(cache_file.stat().st_mtime, tz=now.tzinfo) < max_age
+        )
+        if not fresh:
+            self._limiter.wait()
+            self.downloads += 1
+        return cached_get_text(
+            self._client, url, cache_file, max_age=max_age, now=now, sleep=self._sleep
+        )
 
     def company_tickers_exchange(self, now: datetime) -> dict[str, Any]:
         """Every SEC filer's ticker, name, CIK and exchange."""
@@ -59,3 +85,30 @@ class Edgar:
         )
         data: dict[str, Any] = json.loads(text)
         return data
+
+    def submissions(self, cik: str, now: datetime) -> list[FilingRef]:
+        """The company's recent 8-K, 6-K and Form 4 filings, newest first."""
+        cik10 = cik.zfill(10)
+        text = self._get(
+            SUBMISSIONS_URL.format(cik=cik10),
+            self._cache_dir / "submissions" / f"CIK{cik10}.json",
+            SUBMISSIONS_MAX_AGE,
+            now,
+        )
+        return parse_submissions(json.loads(text))
+
+    def filing_index(self, ref: FilingRef, now: datetime) -> list[FilingDoc]:
+        """The documents inside one filing (the form and its attachments)."""
+        text = self._get(
+            ref.index_url, self._cache_dir / "filings" / ref.accession / "index.html", FOREVER, now
+        )
+        return parse_index(text)
+
+    def document(self, ref: FilingRef, name: str, now: datetime) -> str:
+        """One document of a filing, by file name."""
+        return self._get(
+            ref.document_url(name),
+            self._cache_dir / "filings" / ref.accession / name.replace("/", "_"),
+            FOREVER,
+            now,
+        )
