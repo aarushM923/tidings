@@ -10,6 +10,19 @@ import { Txt } from '@/components/Txt';
 import { useStore } from '@/state/store';
 import { space, useTheme } from '@/theme';
 
+// Title: ticker, direction, size and where the price ended up.
+// Body: the reason with its source, so the user can judge it without opening the app.
+const SAMPLES = [
+  {
+    title: 'AAPL down 6.2% to $345.87',
+    body: 'Likely cause: Apple cut its holiday iPhone sales forecast in an SEC filing this morning.',
+  },
+  {
+    title: 'MSFT: CFO is stepping down',
+    body: 'From an 8-K filed today. The deputy CFO becomes interim CFO on Feb 1.',
+  },
+];
+
 export default function Notifications() {
   const colors = useTheme();
   const { update } = useStore();
@@ -21,7 +34,7 @@ export default function Notifications() {
     <Step
       step={5}
       title="Get a notification when something important happens"
-      intro="At most 4 a day, and none between 9 PM and 7 AM. Most days you get one or none."
+      intro={"At most 4 a day, and none between 9\u00a0PM and 7\u00a0AM. Most days you get one or none."}
       footer={
         <View style={{ gap: 4 }}>
           <Button label="Turn on notifications" onPress={() => finish(true)} />
@@ -29,15 +42,21 @@ export default function Notifications() {
         </View>
       }
     >
-      <View style={{ paddingHorizontal: space.side, gap: 8 }}>
+      <View style={{ paddingHorizontal: space.side, gap: 12 }}>
         <Txt variant="small" tone="muted">
-          A notification looks like this
+          Notifications look like these
         </Txt>
-        {/* A sample, marked by a rule on its left rather than a card with a shadow. */}
-        <View style={{ borderLeftWidth: 3, borderLeftColor: colors.ink, paddingLeft: 14, paddingVertical: 4, gap: 2 }}>
-          <Txt variant="bodyStrong">AAPL down 6.2%</Txt>
-          <Txt variant="secondary">Likely cause: iPhone forecast cut.</Txt>
-        </View>
+        {/* Samples, marked by a rule on the left rather than a card with a shadow. Each one
+            says what happened, the numbers, and where the reason came from. */}
+        {SAMPLES.map((s) => (
+          <View
+            key={s.title}
+            style={{ borderLeftWidth: 3, borderLeftColor: colors.ink, paddingLeft: 14, paddingVertical: 4, gap: 2 }}
+          >
+            <Txt variant="bodyStrong">{s.title}</Txt>
+            <Txt variant="secondary">{s.body}</Txt>
+          </View>
+        ))}
       </View>
     </Step>
   );
