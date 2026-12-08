@@ -7,7 +7,7 @@ inside a transaction that is rolled back. Skipped when no database is running.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -168,3 +168,21 @@ def test_tick_twice_stores_each_event_once(conn: psycopg.Connection[Any]) -> Non
         " group by kind order by kind"
     ).fetchall()
     assert rows == [("filing_8k", 2), ("insider_sell", 2), ("price_move", 2)]
+
+
+def test_a_slot_counts_as_done_only_after_a_successful_run(conn: psycopg.Connection[Any]) -> None:
+    # Rows are written directly: db.run_job commits, which would escape the rollback.
+    slot = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
+
+    def log_run(ok: bool) -> None:
+        conn.execute(
+            "insert into public.job_runs (job, started_at, ok) values ('earnings', %s, %s)",
+            (slot, ok),
+        )
+
+    assert not db.ran_ok_since(conn, "earnings", slot)
+    log_run(False)
+    assert not db.ran_ok_since(conn, "earnings", slot)  # a failed run is retried next wake-up
+    log_run(True)
+    assert db.ran_ok_since(conn, "earnings", slot)
+    assert not db.ran_ok_since(conn, "earnings", datetime(2026, 12, 8, 22, 0, tzinfo=UTC))

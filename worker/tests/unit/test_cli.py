@@ -39,3 +39,11 @@ def test_sync_without_a_database_url_says_what_is_missing(
 def test_unknown_job_is_rejected() -> None:
     with pytest.raises(SystemExit):
         main(["trade"])
+
+
+def test_force_is_accepted_by_every_job() -> None:
+    from tidings.__main__ import build_parser
+
+    for job in JOBS:
+        assert build_parser().parse_args([job, "--force"]).force is True
+        assert build_parser().parse_args([job]).force is False

@@ -67,3 +67,29 @@ def test_tick_window_edges() -> None:
 def test_tick_window_skips_weekend() -> None:
     # Saturday 2026-12-05 at noon New York.
     assert not in_tick_window(utc(2026, 12, 5, 17, 0))
+
+
+# --- slots for jobs at set New York times -------------------------------------------------
+def test_earnings_slots_in_winter_and_summer() -> None:
+    from tidings.clock import EARNINGS_SLOTS, due_slot
+
+    # Tuesday Dec 8, 2026 is in EST (UTC-5): 7:00 New York is 12:00 UTC.
+    assert due_slot(utc(2026, 12, 8, 12, 0), EARNINGS_SLOTS) == utc(2026, 12, 8, 12, 0)
+    # A run GitHub starts 40 minutes late still belongs to the 7:00 slot.
+    assert due_slot(utc(2026, 12, 8, 12, 40), EARNINGS_SLOTS) == utc(2026, 12, 8, 12, 0)
+    # 6:30 New York is before the slot; 8:15 is past its 75 minutes.
+    assert due_slot(utc(2026, 12, 8, 11, 30), EARNINGS_SLOTS) is None
+    assert due_slot(utc(2026, 12, 8, 13, 15), EARNINGS_SLOTS) is None
+    # 20:30 New York on Tuesday is 01:30 UTC on Wednesday.
+    assert due_slot(utc(2026, 12, 9, 1, 30), EARNINGS_SLOTS) == utc(2026, 12, 9, 1, 30)
+    # Wednesday Jun 10, 2026 is in EDT (UTC-4): 17:00 New York is 21:00 UTC.
+    assert due_slot(utc(2026, 6, 10, 21, 0), EARNINGS_SLOTS) == utc(2026, 6, 10, 21, 0)
+
+
+def test_slots_only_on_their_days() -> None:
+    from tidings.clock import EARNINGS_SLOTS, SUNDAY, SYNC_SLOTS, due_slot
+
+    assert due_slot(utc(2026, 12, 12, 12, 0), EARNINGS_SLOTS) is None  # Saturday
+    # Sync is Sunday 3:00 New York, 8:00 UTC in winter.
+    assert due_slot(utc(2026, 12, 13, 8, 30), SYNC_SLOTS, SUNDAY) == utc(2026, 12, 13, 8, 0)
+    assert due_slot(utc(2026, 12, 14, 8, 30), SYNC_SLOTS, SUNDAY) is None  # Monday

@@ -64,7 +64,7 @@ tick:  ## Run one worker tick locally
 	cd worker && .venv/bin/python -m tidings tick
 
 sync-local:  ## Fill the local database with every US-listed stock and ETF (SEC + S&P 500 lists)
-	cd worker && DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres .venv/bin/python -m tidings sync
+	cd worker && DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres .venv/bin/python -m tidings sync --force
 
 backtest:  ## Run the Ideas backtest
 	cd worker && .venv/bin/python -m tidings backtest

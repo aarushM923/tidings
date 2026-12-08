@@ -14,10 +14,14 @@ import argparse
 import logging
 import sys
 from collections.abc import Callable, Sequence
-from typing import Any
+from datetime import datetime, time
+from typing import TYPE_CHECKING, Any
 
 from tidings.config import APP_NAME, get_settings
 from tidings.privacy import setup_logging
+
+if TYPE_CHECKING:
+    import psycopg
 
 log = logging.getLogger("tidings")
 
@@ -44,28 +48,60 @@ def _not_built(job: str) -> Callable[[argparse.Namespace], int]:
     return run
 
 
-def _run_sync(_args: argparse.Namespace) -> int:
+def _run_sync(args: argparse.Namespace) -> int:
     """Download the SEC and S&P 500 lists and refresh the securities table."""
     # Imported here so jobs that do not need the database start without loading psycopg.
     import httpx
 
     from tidings import db
-    from tidings.clock import utc_now
+    from tidings.clock import SUNDAY, SYNC_SLOTS, utc_now
     from tidings.sec.edgar import Edgar, make_client
     from tidings.sync import WIKI_USER_AGENT, LiveSources, run_sync
 
     settings = get_settings()
     database_url = settings.require("database_url")
     contact = settings.require("sec_contact_email")
+    now = utc_now()
     with (
         make_client(contact) as sec_http,
         httpx.Client(headers={"User-Agent": WIKI_USER_AGENT}, timeout=30.0) as wiki_http,
         db.connect(database_url) as conn,
     ):
+        if not _due(conn, "sync", SYNC_SLOTS, SUNDAY, now, args.force):
+            return 0
         # Analyst trends need Finnhub; without a key the securities refresh still runs.
         market = _market() if settings.finnhub_api_key else None
-        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), utc_now(), market)
+        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), now, market)
     return 0
+
+
+def _due(
+    conn: psycopg.Connection[Any],
+    job: str,
+    slots: tuple[time, ...],
+    days: frozenset[int],
+    now: datetime,
+    force: bool,
+) -> bool:
+    """Whether a job with set New York times should run now (SPEC 9.5).
+
+    The cron files wake the worker several times around each slot. The job runs at the first
+    wake-up inside the slot's window and skips the rest. --force (used by manual runs from
+    the Actions tab and by make) runs it anyway.
+    """
+    from tidings import db
+    from tidings.clock import due_slot
+
+    if force:
+        return True
+    slot = due_slot(now, slots, days)
+    if slot is None:
+        log.info("%s: not due at this time", job)
+        return False
+    if db.ran_ok_since(conn, job, slot):
+        log.info("%s: already done for this slot", job)
+        return False
+    return True
 
 
 def _market() -> Any:
@@ -113,16 +149,19 @@ def _run_tick(_args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_earnings(_args: argparse.Namespace) -> int:
+def _run_earnings(args: argparse.Namespace) -> int:
     """Earnings calendar: upcoming reports and results for watched companies."""
     from tidings import db
-    from tidings.clock import utc_now
+    from tidings.clock import EARNINGS_SLOTS, WEEKDAYS, utc_now
     from tidings.earnings_job import run_earnings
     from tidings.store import PgStore
 
     now = utc_now()
-    market = _market()
-    with db.connect(get_settings().require("database_url")) as conn:
+    settings = get_settings()
+    with db.connect(settings.require("database_url")) as conn:
+        if not _due(conn, "earnings", EARNINGS_SLOTS, WEEKDAYS, now, args.force):
+            return 0
+        market = _market()
         stats = db.run_job(conn, "earnings", now, lambda: run_earnings(PgStore(conn), market, now))
     log.info("earnings finished: %s", stats)
     return 0
@@ -141,6 +180,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="job", required=True, metavar="job")
     for name, (what, _phase) in JOBS.items():
         p = sub.add_parser(name, help=what)
+        p.add_argument("--force", action="store_true", help="run now even if the job is not due")
         p.set_defaults(run=BUILT.get(name, _not_built(name)))
     return parser
 

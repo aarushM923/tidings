@@ -68,6 +68,15 @@ def run_job(
     return stats
 
 
+def ran_ok_since(conn: psycopg.Connection[Any], job: str, since: datetime) -> bool:
+    """True if `job` finished successfully at or after `since` (so this slot is done)."""
+    row = conn.execute(
+        "select exists (select 1 from public.job_runs where job = %s and ok and started_at >= %s)",
+        (job, since),
+    ).fetchone()
+    return bool(row and row[0])
+
+
 def finish_job(
     conn: psycopg.Connection[Any], run_id: int, *, ok: bool, stats: dict[str, Any]
 ) -> None:
