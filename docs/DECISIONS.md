@@ -37,8 +37,23 @@ No endpoint the spec treats as free is now paid. Differences:
 
 - Hosted Supabase project is in us-west-2 with row level security on by default and no automatic Data API grants. Reason: closest region to the owner; every table must opt in to access through RLS policies.
 - Supabase now issues `sb_publishable_` and `sb_secret_` keys; they go in the existing `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` variables. Reason: the legacy anon and service_role keys are being retired in early 2027.
-- `DATABASE_URL` is left for Phase 2, when the worker first writes to the database. Reason: nothing reads it before then, and the owner types the password into it himself.
+- `DATABASE_URL` is left for Phase 2, when the worker first writes to the database. Reason: nothing reads it before then, and the owner types the password into it.
 - Docker Desktop runs without Rosetta. Reason: Rosetta failed to install on this Mac, and the Supabase images are built for Apple silicon anyway.
 - `worker/scripts/check_keys.py` makes one small live request per service and prints only ok or the HTTP error, never a key. Reason: lets the owner confirm keys on purpose; tests still never call real services.
 - The app is opened on the owner's phone with `npx expo start --go --tunnel`, with `@expo/ngrok` as an app dev dependency. Reason: the owner's phone is on cellular data, so it cannot reach the laptop over local Wi-Fi.
 - Expo Go and the Expo CLI must both be signed in to the owner's Expo account. Reason: Expo Go refuses to open the project otherwise.
+
+## Phase 1 (2026-12-08)
+
+- Screenshots for gate H6 come from the web build at iPhone size (390 by 844), taken with the Chrome already on the Mac (`app/scripts/screenshots.mjs`, `playwright-core` with no browser download). Reason: no iPhone simulator or Android emulator is installed; Xcode needs a macOS update and about 10 GB. This differs from SPEC 13 (simulator and emulator screenshots). The real look is checked on the owner's phone in Expo Go.
+- `react-native-web` and `@expo/metro-runtime` added so the app can run in a browser for previews. Reason: fast review without a simulator. No web app ships (SPEC 4 non-goal); the web build is for development only.
+- Fonts come from the `@expo-google-fonts` packages, loaded with `expo-font`. Reason: they bundle the SIL Open Font License files of Source Serif 4 and IBM Plex Sans, so nothing is fetched at run time.
+- Each font weight is its own family name and `fontWeight` is never set. Reason: Android ignores `fontWeight` on custom fonts.
+- Swipe to remove is built on React Native's own PanResponder, with a screen-reader action as the alternative. Reason: no gesture or animation library needed for one gesture.
+- Switches use ink for "on" and the checkbox is ink. Reason: SPEC 12.3 keeps green for price changes and the accent for links and the primary button.
+- Sample data lives in `app/src/fake/` with a fixed "now" (Tue Dec 8, 2026, 4:30 PM New York) so screenshots do not change from run to run. None of it is real; Phase 2 and 3 replace it.
+- The Ideas tab follows `IDEAS_ENABLED` (false). A development-only link (`__DEV__`) opens the Ideas list with sample data for the design review. Reason: the owner must approve those screens at H6, but users never see ideas before H10. Store builds have `__DEV__` false.
+- Ideas screens say "Analyst ratings: 41 positive, 5 neutral, 0 negative" and "insider purchases" instead of buy and sell. Reason: SPEC 11.6 bans "buy" and "sell" in Ideas copy; the disclaimer is the only exception. Watchlist and Company screens keep the plain "buy" and "sell" wording.
+- `TEXTS_AVAILABLE = false` in `app/src/config.ts` until gate H3. The Text choice is shown with "coming soon" (SPEC 10.4), but the phone field and consent checkbox are fully built so Twilio can see the opt-in screen.
+- Onboarding "Done" (step 7) is not a separate screen: finishing the notifications step lands on the Watchlist, as SPEC 12.1 describes.
+- New sign-ups start with an empty watchlist; the sample watchlist is only for the tabs. Reason: the add-stocks step should show the real starting state.

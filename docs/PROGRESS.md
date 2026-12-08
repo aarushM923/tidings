@@ -2,7 +2,7 @@
 
 ## Done
 
-### Phase 0: scaffold and slow gates (in progress)
+### Phase 0: scaffold and slow gates (done except H3 approval and H4)
 
 - Repo layout from SPEC 6, `CLAUDE.md` with the working rules, `SPEC.md` transcribed from the PDF.
 - `.env.example` with every variable name, `.gitignore` covering `.env` and worker data.
@@ -21,6 +21,22 @@
 - `docs/DATA_LICENSING.md` with the options table and a recommendation (gate H7).
 - `docs/GATES.md` with steps for H1 to H4 and the drafted Twilio toll-free verification text.
 
+### Phase 1: design system and static screens (waiting on gate H6)
+
+- Theme tokens (`app/src/theme/`): the light and dark colors, type sizes and spacing from SPEC 12.3.
+- Components (`app/src/components/`): text, rules, rows, buttons, inputs, radio list,
+  checkbox, switch row, underline filter, price change, hand-drawn line chart, swipe to
+  remove, stock search, event row, the Ideas disclaimer.
+- Every screen in SPEC 12 with sample data: onboarding (welcome, name and email, code, add
+  stocks, how to reach you with the text consent, notifications), Watchlist, Updates,
+  Company, Event, Ideas (locked until H10, plus a development-only preview), Idea detail,
+  Scoreboard, How these are picked, Settings, Add stocks.
+- Tests: number and date formats, chart math, sorting and grouping, phone numbers, WCAG
+  contrast for every color pair, a scan of every visible string for banned words, em
+  dashes, exclamation marks and emoji, the Ideas wording rules and the disclaimer.
+- Screenshots of every screen in light and dark: `docs/img/`, listed with the 12.5
+  checklist in `docs/DESIGN_REVIEW.md`.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -32,7 +48,10 @@
    needs a website with the privacy policy and a screenshot of the text consent screen;
    both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
    for the owner. Neither blocks Phase 1.
-6. Phase 1: design system and static screens with fake data, ending at gate H6.
+6. Owner: gate H6. Look at `docs/DESIGN_REVIEW.md` (or the app in Expo Go) and approve
+   or send changes.
+7. Then Phase 2: database tables with row-level security, email code sign-in, the
+   watchlist on real data. Needs the Supabase database password in `DATABASE_URL`.
 
 ## Open questions
 
