@@ -250,3 +250,26 @@ def test_a_broken_filing_does_not_stop_the_rest() -> None:
     assert "filing_8k:0001045810-26-000090" in store.events  # NVDA still went through
     # The broken filing is not marked as stored, so the next tick tries it again.
     assert broken.accession not in store.filings
+
+
+def test_a_found_reason_is_not_replaced_by_no_news() -> None:
+    store, market, sec, llm = setup()
+    run_tick(store, market, sec, llm, NOW)
+    reason = store.events["price_move:NVDA:2026-12-08"].summary
+
+    # A new headline arrives and the model now says nothing clearly explains the move.
+    market.news["NVDA"] = [
+        *NVDA_NEWS,
+        news("4", "Nvidia shares active in midday trade", "Reuters",
+             datetime(2026, 12, 8, 15, tzinfo=UTC)),
+    ]  # fmt: skip
+    no_news = json.dumps({"text": NO_NEWS, "source_ids": []})
+    run_tick(store, market, sec, FakeLLM(responder=lambda _p: no_news), NOW)
+    kept = store.events["price_move:NVDA:2026-12-08"]
+    assert kept.summary == reason
+    assert [s.name for s in kept.sources] == ["Reuters"]
+
+    # After a reversal the old reason no longer fits, so the new answer is used.
+    market.quotes["NVDA"] = quote("NVDA", "212.00", "200.00")
+    run_tick(store, market, sec, FakeLLM(responder=lambda _p: no_news), NOW)
+    assert store.events["price_move:NVDA:2026-12-08"].summary == NO_NEWS

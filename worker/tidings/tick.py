@@ -203,7 +203,7 @@ def _price_reason(
     if not headlines:
         # Nothing to explain the move with: the no-news sentence, without asking the LLM.
         meta = {"prompt_version": PRICE_WHY_V1, "reason_key": key, "fallback": False}
-        return NO_NEWS, [], meta
+        return _keep_earlier(existing, direction, NO_NEWS, [], meta)
 
     facts = [
         f"{sec.name} ({sec.symbol}) is {word} {pct(change)} today at {money(move.price)},"
@@ -222,7 +222,33 @@ def _price_reason(
     )
     cited = [headlines[i - 1] for i in result.source_ids]
     sources = [Source(n.source or "News", n.url) for n in cited]
-    return result.text, sources, {**result.meta, "reason_key": key}
+    meta = {**result.meta, "reason_key": key, "direction": direction}
+    return _keep_earlier(existing, direction, result.text, sources, meta)
+
+
+def _keep_earlier(
+    existing: StoredEvent | None,
+    direction: str,
+    text: str,
+    sources: list[Source],
+    meta: dict[str, Any],
+) -> tuple[str, list[Source], dict[str, Any]]:
+    """Keep today's earlier checked reason when the new answer finds no cause.
+
+    More headlines can make the model less sure, and a reason that was grounded an hour
+    ago should not turn into "No clear news explains this move yet." The earlier reason is
+    kept only while the move is in the same direction; after a reversal it no longer fits.
+    """
+    meta = {**meta, "direction": direction}
+    found_nothing = text == NO_NEWS or meta.get("fallback")
+    if existing is None or not found_nothing:
+        return text, sources, meta
+    old = existing.llm_meta or {}
+    had_reason = existing.summary != NO_NEWS and not old.get("fallback")
+    if had_reason and old.get("direction") == direction:
+        kept = [Source(s["name"], s["url"]) for s in existing.payload.get("sources", [])]
+        return existing.summary, kept, {**old, "reason_key": meta["reason_key"]}
+    return text, sources, meta
 
 
 # ---------------------------------------------------------------------------------------
