@@ -6,3 +6,7 @@ export const APP_NAME = 'Tidings';
 // reviewed it (gate H10). The server also hides picks while this is false, so flipping it
 // here alone is not enough to show ideas.
 export const IDEAS_ENABLED = false;
+
+// Texts stay off until Twilio approves the toll-free number (gate H3). While false, the
+// Text choice is shown but marked "coming soon" (SPEC 10.4).
+export const TEXTS_AVAILABLE = false;

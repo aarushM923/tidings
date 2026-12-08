@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev db-start db-stop test test-worker test-app test-db lint tick backtest secrets
+.PHONY: help setup dev web screenshots db-start db-stop test test-worker test-app test-db lint tick backtest secrets
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -18,6 +18,12 @@ setup:  ## Install everything: worker venv, app packages, Supabase CLI
 
 dev: db-start  ## Start local Supabase (needs Docker running) and the Expo dev server
 	cd app && npx expo start --go --tunnel
+
+web:  ## Preview the app in a browser at http://localhost:8082 (no phone needed)
+	cd app && npm run web -- --port 8082
+
+screenshots:  ## Save every screen, light and dark, to docs/img (run `make web` first)
+	cd app && node scripts/screenshots.mjs
 
 db-start:  ## Start the local Supabase stack in Docker
 	$(SUPABASE) start

@@ -41,3 +41,6 @@ supabase/.temp/
 
 # macOS
 .DS_Store
+
+# Local preview settings for the editor
+/.claude/
