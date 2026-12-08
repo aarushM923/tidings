@@ -1,8 +1,8 @@
 # Earnings calendar at 7:00, 17:00 and 20:30, and the daily digest at 7:00, New York time on weekdays. Also the 17:30 scoreboard on trading days.
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
-# is due (worker/tidings/clock.py). Switched on in Phase 3 for earnings; digest and
-# scoreboard print that they are not built yet until their phases.
+# is due (worker/tidings/clock.py). Switched on in Phase 3 for earnings; digest runs from
+# Phase 4; the scoreboard prints that it is not built yet until Phase 8.
 name: daily
 
 on:
@@ -42,6 +42,7 @@ jobs:
       UNSUBSCRIBE_SIGNING_SECRET: ${{ secrets.UNSUBSCRIBE_SIGNING_SECRET }}
       DELIVERY_MODE: ${{ vars.DELIVERY_MODE || 'console' }}
       DELIVERY_ALLOWLIST: ${{ vars.DELIVERY_ALLOWLIST }}
+      SMS_LIVE: ${{ vars.SMS_LIVE }}
     steps:
       - uses: actions/checkout@v4
       # Until the repository secrets are added, scheduled runs stop here with a warning
@@ -60,6 +61,6 @@ jobs:
       - if: env.DATABASE_URL != ''
         run: python -m tidings earnings ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''
-        run: python -m tidings digest
+        run: python -m tidings digest ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''
         run: python -m tidings scoreboard

@@ -54,6 +54,8 @@ class Settings(BaseModel):
     delivery_mode: Literal["console", "live"] = "console"
     # User ids allowed to receive real messages before launch.
     delivery_allowlist: tuple[str, ...] = ()
+    # Texts stay on the console until the toll-free number is verified (gate H3).
+    sms_live: bool = False
 
     def require(self, name: str) -> str:
         """Return a setting that must be present, or fail with a message naming it."""
@@ -99,4 +101,5 @@ def get_settings() -> Settings:
         unsubscribe_signing_secret=_env("UNSUBSCRIBE_SIGNING_SECRET"),
         delivery_mode=mode,  # checked to be console or live just above
         delivery_allowlist=tuple(x.strip() for x in allowlist.split(",") if x.strip()),
+        sms_live=(_env("SMS_LIVE") or "").lower() == "true",
     )

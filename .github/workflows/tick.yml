@@ -1,7 +1,7 @@
 # Every 15 minutes, 6:00 to 22:00 New York time on weekdays: prices, news, filings, Form 4s, then tier 1 dispatch.
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
-# is due (worker/tidings/clock.py). Switched on in Phase 3; tier 1 dispatch is added in Phase 4.
+# is due (worker/tidings/clock.py). Switched on in Phase 3; tier 1 dispatch since Phase 4.
 name: tick
 
 on:
@@ -42,6 +42,7 @@ jobs:
       UNSUBSCRIBE_SIGNING_SECRET: ${{ secrets.UNSUBSCRIBE_SIGNING_SECRET }}
       DELIVERY_MODE: ${{ vars.DELIVERY_MODE || 'console' }}
       DELIVERY_ALLOWLIST: ${{ vars.DELIVERY_ALLOWLIST }}
+      SMS_LIVE: ${{ vars.SMS_LIVE }}
     steps:
       - uses: actions/checkout@v4
       # Until the repository secrets are added, scheduled runs stop here with a warning

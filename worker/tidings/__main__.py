@@ -133,7 +133,7 @@ def _llm() -> Any:
 
 
 def _run_tick(_args: argparse.Namespace) -> int:
-    """Prices, news and filings for watched companies (dispatch comes in Phase 4)."""
+    """Prices, news and filings for watched companies, then tier 1 dispatch."""
     from tidings import db
     from tidings.clock import in_tick_window, utc_now
     from tidings.sec.edgar import Edgar, make_client
@@ -158,8 +158,39 @@ def _run_tick(_args: argparse.Namespace) -> int:
             now,
             lambda: run_tick(PgStore(conn), market, Edgar(sec_http), llm, now, history),
         )
-    log.info("tick finished: %s", stats)
+        log.info("tick finished: %s", stats)
+        # Tier 1 dispatch runs after the tick's events are saved, as its own job, so a
+        # problem sending never undoes the events (SPEC 9.5).
+        _dispatch(conn, now)
     return 0
+
+
+def _links() -> Any:
+    from tidings.delivery.messages import Links
+
+    settings = get_settings()
+    return Links(settings.supabase_url, settings.unsubscribe_signing_secret)
+
+
+def _dispatch(conn: psycopg.Connection[Any], now: datetime) -> None:
+    """Send, hold or cap tier 1 alerts, then check earlier push receipts."""
+    import httpx
+
+    from tidings import db
+    from tidings.delivery.dispatch import check_receipts, run_dispatch
+    from tidings.delivery.senders import make_senders
+    from tidings.delivery.store import PgDeliveryStore
+
+    with httpx.Client(timeout=30.0) as http:
+        senders = make_senders(get_settings(), http)
+        store = PgDeliveryStore(conn)
+
+        def work() -> dict[str, Any]:
+            sent = run_dispatch(store, senders, _links(), now, commit=conn.commit)
+            return {**sent, **check_receipts(store, senders.push, now)}
+
+        stats = db.run_job(conn, "dispatch", now, work)
+    log.info("dispatch finished: %s", stats)
 
 
 def _run_earnings(args: argparse.Namespace) -> int:
@@ -201,12 +232,48 @@ def _run_backfill(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_bundle(job: str, args: argparse.Namespace) -> int:
+    """The daily digest (weekdays 7:00) or the weekly summary (Saturday 9:00)."""
+    import httpx
+
+    from tidings import db
+    from tidings.clock import DIGEST_SLOTS, SATURDAY, WEEKDAYS, WEEKLY_SLOTS, utc_now
+    from tidings.delivery.bundles import run_digest, run_weekly
+    from tidings.delivery.senders import make_senders
+    from tidings.delivery.store import PgDeliveryStore
+
+    now = utc_now()
+    slots, days = (DIGEST_SLOTS, WEEKDAYS) if job == "digest" else (WEEKLY_SLOTS, SATURDAY)
+    run = run_digest if job == "digest" else run_weekly
+    with db.connect(get_settings().require("database_url")) as conn:
+        if not _due(conn, job, slots, days, now, args.force):
+            return 0
+        with httpx.Client(timeout=30.0) as http:
+            senders = make_senders(get_settings(), http)
+            store = PgDeliveryStore(conn)
+            stats = db.run_job(
+                conn, job, now, lambda: run(store, senders, _links(), now, commit=conn.commit)
+            )
+    log.info("%s finished: %s", job, stats)
+    return 0
+
+
+def _run_digest(args: argparse.Namespace) -> int:
+    return _run_bundle("digest", args)
+
+
+def _run_weekly(args: argparse.Namespace) -> int:
+    return _run_bundle("weekly", args)
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
     "tick": _run_tick,
     "earnings": _run_earnings,
     "backfill": _run_backfill,
+    "digest": _run_digest,
+    "weekly": _run_weekly,
 }
 
 

@@ -35,6 +35,9 @@ EARNINGS_SLOTS = (time(7, 0), time(17, 0), time(20, 30))
 SYNC_SLOTS = (time(3, 0),)
 WEEKDAYS = frozenset(range(5))  # Monday is 0
 SUNDAY = frozenset({6})
+SATURDAY = frozenset({5})
+DIGEST_SLOTS = (time(7, 0),)  # weekdays (SPEC 9.5)
+WEEKLY_SLOTS = (time(9, 0),)  # Saturday
 # GitHub can start a scheduled run well after its cron time, so a slot stays open this long.
 SLOT_GRACE = timedelta(minutes=75)
 

@@ -42,6 +42,7 @@ jobs:
       UNSUBSCRIBE_SIGNING_SECRET: ${{ secrets.UNSUBSCRIBE_SIGNING_SECRET }}
       DELIVERY_MODE: ${{ vars.DELIVERY_MODE || 'console' }}
       DELIVERY_ALLOWLIST: ${{ vars.DELIVERY_ALLOWLIST }}
+      SMS_LIVE: ${{ vars.SMS_LIVE }}
     steps:
       - uses: actions/checkout@v4
       # Until the repository secrets are added, scheduled runs stop here with a warning
@@ -57,7 +58,7 @@ jobs:
       - if: env.DATABASE_URL != ''
         run: pip install -e .
       - if: env.DATABASE_URL != ''
-        run: python -m tidings weekly
+        run: python -m tidings weekly ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       # Runs only in its Sunday 3:00 slot, or any time when started by hand.
       - if: env.DATABASE_URL != ''
         run: python -m tidings sync ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
