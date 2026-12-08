@@ -37,6 +37,23 @@
 - Screenshots of every screen in light and dark: `docs/img/`, listed with the 12.5
   checklist in `docs/DESIGN_REVIEW.md`.
 
+### Phase 2: accounts and watchlist (built and tested locally; hosted setup needs the owner)
+
+- Database: every SPEC 7 table with row-level security and hand-written grants, the
+  sign-up profile trigger, the 50-stock limit, and `search_securities` (exact ticker
+  first, then S&P 500 names). 41 pgTAP checks pass (`make test-db`).
+- Worker `sync` job (`python -m tidings sync`, `make sync-local`): SEC ticker list, S&P 500
+  list and sectors from Wikipedia, Indian ADRs, popular ETFs, 180-day cleanup of deliveries
+  and app events, and a `job_runs` log. On real data: 6,425 securities, all 503 S&P 500
+  members. Tests use saved fixtures, plus database tests against local Supabase.
+- App: email code sign-in through Supabase, sign-in kept on the phone in secure storage,
+  real profile, search and watchlist, sign out, delete account. Onboarding is welcome,
+  name and email, code, add stocks, notifications, then the watchlist.
+- `delete-account` Edge Function; an end-to-end test shows 0 rows left afterwards.
+- Checked in the browser preview against local Supabase: sign up with a real emailed
+  code, wrong code and unknown email messages, add from suggestions and search, the list
+  kept after a reload, remove, sign out, sign back in, delete.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -49,8 +66,14 @@
    both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
    for the owner. Neither blocks Phase 1.
 6. Done: gate H6, the owner approved the screens on 2026-12-08 after one design pass.
-7. Then Phase 2: database tables with row-level security, email code sign-in, the
-   watchlist on real data. Needs the Supabase database password in `DATABASE_URL`.
+7. Phase 2 hosted setup (needs the owner): type the Supabase database password into
+   `DATABASE_URL` in `.env`. Then the tables get pushed to the hosted project, the sync job
+   fills it, the code email and `delete-account` are deployed, `make app-env` points the
+   app at it, and the owner signs up on the phone and builds a watchlist (the Phase 2
+   acceptance check). Sign-in codes reach only the owner's email until Resend is set up
+   (gate H5).
+8. Before the weekly schedule is turned on: copy `DATABASE_URL` and `SEC_CONTACT_EMAIL`
+   into GitHub Actions secrets.
 
 ## Open questions
 
