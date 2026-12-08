@@ -41,7 +41,12 @@ export type MarketEvent = {
   numbers: { label: string; value: string }[]; // the numbers behind the text
 };
 
-export type Earnings = { date: Date; epsEstimate: number; revenueEstimate: number };
+export type Earnings = {
+  date: Date;
+  hour?: 'bmo' | 'amc' | 'dmh' | null; // before the open, after the close, during the day
+  epsEstimate: number | null;
+  revenueEstimate: number | null;
+};
 
 export type InsiderTrade = {
   date: Date;

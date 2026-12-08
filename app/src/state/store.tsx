@@ -52,6 +52,8 @@ export type PendingSignIn = { email: string; createUser: boolean; name?: string 
 
 type Store = {
   auth: AuthState;
+  // True in account mode (data from Supabase), false in sample mode (src/fake/ data).
+  remote: boolean;
   watchlist: string[];
   // The company name for a symbol, if the app has seen it (watchlist, search, sample data).
   nameFor: (symbol: string) => string | undefined;
@@ -213,6 +215,7 @@ export function StoreProvider({
 
     return {
       auth,
+      remote,
       watchlist,
       nameFor: (symbol) => known.current.get(symbol)?.name ?? securityFor(symbol)?.name,
       add,
