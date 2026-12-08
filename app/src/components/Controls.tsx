@@ -103,7 +103,8 @@ export function Checkbox({ label, checked, onChange }: {
 
 // A list of choices where one is picked, each a full-width row with a round marker.
 export function RadioList<T extends string>({ options, value, onChange, accessibilityLabel }: {
-  options: readonly { value: T; label: string; note?: string }[];
+  // disabled: shown but cannot be picked yet (for example texts before they launch).
+  options: readonly { value: T; label: string; note?: string; disabled?: boolean }[];
   value: T | null;
   onChange: (v: T) => void;
   accessibilityLabel: string;
@@ -118,8 +119,9 @@ export function RadioList<T extends string>({ options, value, onChange, accessib
           <View key={o.value}>
             <Pressable
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled: o.disabled === true }}
               accessibilityLabel={o.label}
+              disabled={o.disabled}
               onPress={() => onChange(o.value)}
               style={({ pressed }) => ({
                 minHeight: 56,
@@ -147,7 +149,9 @@ export function RadioList<T extends string>({ options, value, onChange, accessib
                 ) : null}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant={selected ? 'bodyStrong' : 'body'}>{o.label}</Txt>
+                <Txt variant={selected ? 'bodyStrong' : 'body'} tone={o.disabled ? 'muted' : 'ink'}>
+                  {o.label}
+                </Txt>
                 {o.note ? (
                   <Txt variant="small" tone="muted">
                     {o.note}

@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev web screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local backtest secrets
+.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local backtest secrets
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -19,10 +19,19 @@ setup:  ## Install everything: worker venv, app packages, Supabase CLI
 dev: db-start  ## Start local Supabase (needs Docker running) and the Expo dev server
 	cd app && npx expo start --go --tunnel
 
+app-env:  ## Point the app at the hosted Supabase: copy only the EXPO_PUBLIC_ lines of .env to app/.env
+	@grep '^EXPO_PUBLIC_' .env > app/.env && echo "app/.env now points at the hosted project. Restart the Expo server."
+
+app-env-local:  ## Point the app at local Supabase (web preview only; a phone cannot reach 127.0.0.1)
+	@printf 'EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nEXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH\n' > app/.env && echo "app/.env now points at local Supabase. Restart the Expo server."
+
 web:  ## Preview the app in a browser at http://localhost:8082 (no phone needed)
 	cd app && npm run web -- --port 8082
 
-screenshots:  ## Save every screen, light and dark, to docs/img (run `make web` first)
+web-sample:  ## Browser preview on sample data, signed in as a sample user (for screenshots)
+	cd app && EXPO_PUBLIC_SAMPLE_DATA=1 npm run web -- --port 8082
+
+screenshots:  ## Save every screen, light and dark, to docs/img (run `make web-sample` first)
 	cd app && node scripts/screenshots.mjs
 
 db-start:  ## Start the local Supabase stack in Docker

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Step } from '@/components/Step';
 import { StockSearch } from '@/components/StockSearch';
+import { TEXTS_AVAILABLE } from '@/config';
 import { MIN_USEFUL, stocksButtonLabel } from '@/lib/onboarding';
 import { useStore } from '@/state/store';
 
@@ -19,7 +20,8 @@ export default function Stocks() {
         <Button
           kind={watchlist.length < MIN_USEFUL ? 'secondary' : 'primary'}
           label={stocksButtonLabel(watchlist.length)}
-          onPress={() => router.push('/reach')}
+          // Until texts launch, email is the only choice, so the reach step is skipped.
+          onPress={() => router.push(TEXTS_AVAILABLE ? '/reach' : '/notifications')}
         />
       }
     >

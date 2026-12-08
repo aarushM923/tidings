@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Step } from '@/components/Step';
 import { Txt } from '@/components/Txt';
+import { TEXTS_AVAILABLE } from '@/config';
 import { useStore } from '@/state/store';
 import { space, useTheme } from '@/theme';
 
@@ -32,7 +33,7 @@ export default function Notifications() {
   };
   return (
     <Step
-      step={5}
+      step={TEXTS_AVAILABLE ? 5 : 4}
       title="Get a notification when something important happens"
       intro={"At most 4 a day, and none between 9\u00a0PM and 7\u00a0AM. Most days you get one or none."}
       footer={

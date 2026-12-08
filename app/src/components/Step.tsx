@@ -3,12 +3,14 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { TEXTS_AVAILABLE } from '@/config';
 import { space } from '@/theme';
 
 import { Screen } from './Screen';
 import { Txt } from './Txt';
 
-export const STEP_COUNT = 5;
+// The reach step (texts) joins the count once texts are available (Phase 5).
+export const STEP_COUNT = TEXTS_AVAILABLE ? 5 : 4;
 
 type Props = { step: number; title: string; intro?: string; footer: ReactNode; children?: ReactNode };
 

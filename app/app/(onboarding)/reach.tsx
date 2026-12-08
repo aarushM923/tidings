@@ -40,7 +40,7 @@ export default function ReachStep() {
   const next = () => {
     if (!reach) return;
     update({ reach, phone: wantsText ? e164 : null });
-    if (wantsText && e164) router.push({ pathname: '/code', params: { to: phone, channel: 'sms' } });
+    if (wantsText && e164) router.push({ pathname: '/code', params: { channel: 'sms' } });
     else router.push('/notifications');
   };
 

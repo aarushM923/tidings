@@ -33,7 +33,7 @@ const RANGES = [
 
 export default function Company() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
-  const { watchlist, add, remove } = useStore();
+  const { watchlist, add, remove, nameFor } = useStore();
   const [range, setRange] = useState<'1M' | '1Y'>('1M');
   const sec = securityFor(symbol);
   const q = quotes[symbol];
@@ -41,10 +41,36 @@ export default function Company() {
   const timeline = newestFirst(events.filter((e) => e.symbol === symbol));
   const watching = watchlist.includes(symbol);
 
+  // A stock outside the sample data: its name and the watchlist button. Prices, charts and
+  // updates for every stock arrive with the data feeds in Phase 3.
   if (!sec || !q) {
     return (
-      <Screen hasHeader>
-        <Para tone="muted">We do not have data for {symbol} yet.</Para>
+      <Screen
+        hasHeader
+        footer={
+          watching ? (
+            <Button
+              kind="secondary"
+              label="Remove from watchlist"
+              onPress={() => {
+                remove(symbol);
+                router.back();
+              }}
+            />
+          ) : (
+            <Button label="Add to watchlist" onPress={() => add(symbol)} />
+          )
+        }
+      >
+        <View style={{ paddingHorizontal: space.side, gap: 4, paddingBottom: 12 }}>
+          <Txt variant="title" accessibilityRole="header">
+            {nameFor(symbol) ?? symbol}
+          </Txt>
+          <Txt variant="secondary" tone="muted">
+            {symbol}
+          </Txt>
+        </View>
+        <Para tone="muted">Prices and updates for {symbol} are not available yet.</Para>
       </Screen>
     );
   }

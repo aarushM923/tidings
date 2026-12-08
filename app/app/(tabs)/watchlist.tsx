@@ -14,7 +14,7 @@ import { Segmented } from '@/components/Segmented';
 import { Sparkline } from '@/components/Sparkline';
 import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
-import { events, FAKE_NOW, quotes, securityFor } from '@/fake/market';
+import { events, FAKE_NOW, quotes } from '@/fake/market';
 import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
 import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
 import { useStore } from '@/state/store';
@@ -26,7 +26,7 @@ const SORTS = [
 ] as const;
 
 export default function Watchlist() {
-  const { watchlist, remove } = useStore();
+  const { watchlist, remove, nameFor } = useStore();
   const [sort, setSort] = useState<SortMode>('move');
   const symbols = sortSymbols(watchlist, quotes, sort);
   const asOf = quotes.SPY?.asOf;
@@ -48,7 +48,7 @@ export default function Watchlist() {
           <Rule />
           {symbols.map((symbol) => {
             const q = quotes[symbol];
-            const name = securityFor(symbol)?.name ?? symbol;
+            const name = nameFor(symbol) ?? symbol;
             const latest = latestFor(symbol, events);
             return (
               <SwipeRow key={symbol} label={symbol} onRemove={() => remove(symbol)}>

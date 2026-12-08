@@ -1,11 +1,15 @@
 // The four main tabs (SPEC 12.2). Icons are Phosphor, regular weight, and appear only here.
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Gear, Lightbulb, ListBullets, Newspaper } from 'phosphor-react-native';
 
+import { useStore } from '@/state/store';
 import { fonts, useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const colors = useTheme();
+  const { auth } = useStore();
+  // Signed out (or the account was deleted): back to the start.
+  if (auth === 'signedOut') return <Redirect href="/welcome" />;
   return (
     <Tabs
       screenOptions={{

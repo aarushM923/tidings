@@ -1,0 +1,123 @@
+// Every read and write the app makes to Supabase, in one place. Each function throws on a
+// database error; sign-in functions instead return a sentence to show, or null when fine.
+import { authErrorMessage, NETWORK_MESSAGE } from './authErrors';
+import { PROFILE_COLUMNS, profilePatchToRow, type ProfileRow, rowToProfile } from './profileRow';
+import { supabase } from './supabase';
+
+import type { Profile, Security } from '@/types';
+
+// What search and the watchlist need to know about a stock.
+export type Listing = Pick<Security, 'symbol' | 'name' | 'kind'>;
+
+// --- sign in ------------------------------------------------------------------------------
+
+// Emails a 6-digit code. New accounts are created only from "Get started" (createUser),
+// and the name goes along so the database can fill in the profile (handle_new_user).
+export async function sendCode(
+  email: string,
+  opts: { createUser: boolean; name?: string },
+): Promise<string | null> {
+  try {
+    const { error } = await supabase().auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: opts.createUser,
+        data: opts.name ? { name: opts.name } : undefined,
+      },
+    });
+    return authErrorMessage(error);
+  } catch {
+    return NETWORK_MESSAGE;
+  }
+}
+
+export async function verifyCode(email: string, code: string): Promise<string | null> {
+  try {
+    const { error } = await supabase().auth.verifyOtp({ email, token: code, type: 'email' });
+    return authErrorMessage(error);
+  } catch {
+    return NETWORK_MESSAGE;
+  }
+}
+
+// --- profile ------------------------------------------------------------------------------
+
+export async function loadProfile(): Promise<Profile> {
+  const { data, error } = await supabase()
+    .from('profiles')
+    .select(PROFILE_COLUMNS)
+    .single<ProfileRow>();
+  if (error) throw error;
+  return rowToProfile(data);
+}
+
+export async function saveProfile(userId: string, patch: Partial<Profile>): Promise<void> {
+  const row = profilePatchToRow(patch);
+  if (Object.keys(row).length === 0) return;
+  const { error } = await supabase().from('profiles').update(row).eq('id', userId);
+  if (error) throw error;
+}
+
+// --- watchlist ----------------------------------------------------------------------------
+
+type WatchRow = { symbol: string; securities: { name: string; kind: Listing['kind'] } | null };
+
+// The user's stocks in the order they were added, with names from the securities table.
+export async function loadWatchlist(): Promise<Listing[]> {
+  const { data, error } = await supabase()
+    .from('watchlist_items')
+    .select('symbol, securities(name, kind)')
+    .order('added_at')
+    .returns<WatchRow[]>();
+  if (error) throw error;
+  return data.map((r) => ({
+    symbol: r.symbol,
+    name: r.securities?.name ?? r.symbol,
+    kind: r.securities?.kind ?? 'stock',
+  }));
+}
+
+export async function addToWatchlist(userId: string, symbol: string): Promise<void> {
+  // Adding a stock that is already there is not an error (the tap may have been doubled).
+  const { error } = await supabase()
+    .from('watchlist_items')
+    .upsert({ user_id: userId, symbol }, { onConflict: 'user_id,symbol', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+export async function removeFromWatchlist(symbol: string): Promise<void> {
+  const { error } = await supabase().from('watchlist_items').delete().eq('symbol', symbol);
+  if (error) throw error;
+}
+
+// --- search -------------------------------------------------------------------------------
+
+// Ticker or company name. The ranking (exact ticker first, then S&P 500 names) lives in the
+// search_securities database function.
+export async function searchListings(query: string): Promise<Listing[]> {
+  const { data, error } = await supabase().rpc('search_securities', { q: query });
+  if (error) throw error;
+  // The function returns whole securities rows; keep the three fields the app uses.
+  const rows = (data ?? []) as Listing[];
+  return rows.map(({ symbol, name, kind }) => ({ symbol, name, kind }));
+}
+
+export async function listingsFor(symbols: string[]): Promise<Listing[]> {
+  const { data, error } = await supabase()
+    .from('securities')
+    .select('symbol, name, kind')
+    .in('symbol', symbols)
+    .returns<Listing[]>();
+  if (error) throw error;
+  // Keep the order asked for.
+  return symbols.flatMap((s) => data.filter((d) => d.symbol === s));
+}
+
+// --- account ------------------------------------------------------------------------------
+
+// Deletes the account and every row tied to it, through the delete-account function
+// (only the server may delete a user).
+export async function deleteAccount(): Promise<void> {
+  const { error } = await supabase().functions.invoke('delete-account', { method: 'POST' });
+  if (error) throw error;
+}

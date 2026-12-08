@@ -16,10 +16,10 @@ import { useStore } from '@/state/store';
 import { space } from '@/theme';
 import type { Reach, Sensitivity } from '@/types';
 
-const REACH: { value: Reach; label: string; note?: string }[] = [
+const REACH: { value: Reach; label: string; note?: string; disabled?: boolean }[] = [
   { value: 'email', label: 'Email' },
-  { value: 'text', label: 'Text', note: TEXTS_AVAILABLE ? undefined : 'Coming soon' },
-  { value: 'both', label: 'Both', note: TEXTS_AVAILABLE ? undefined : 'Texts coming soon' },
+  { value: 'text', label: 'Text', note: TEXTS_AVAILABLE ? undefined : 'Coming soon', disabled: !TEXTS_AVAILABLE },
+  { value: 'both', label: 'Both', note: TEXTS_AVAILABLE ? undefined : 'Texts coming soon', disabled: !TEXTS_AVAILABLE },
 ];
 
 // Thresholds from SPEC 9.2: one alert at the threshold, then one at each next multiple.
@@ -37,7 +37,16 @@ function clock(hhmm: string): string {
 }
 
 export default function Settings() {
-  const { profile, update } = useStore();
+  const { profile, update, signOut, deleteAccount } = useStore();
+
+  const reallyDelete = async () => {
+    try {
+      await deleteAccount();
+      router.replace('/welcome');
+    } catch {
+      Alert.alert('Could not delete your account', 'Check your connection and try again.');
+    }
+  };
 
   const confirmDelete = () =>
     Alert.alert(
@@ -45,8 +54,7 @@ export default function Settings() {
       'This deletes your watchlist, settings and history right away. It cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        // Phase 2 calls the delete-account function here.
-        { text: 'Delete account', style: 'destructive', onPress: () => router.replace('/welcome') },
+        { text: 'Delete account', style: 'destructive', onPress: () => void reallyDelete() },
       ],
     );
 
@@ -116,7 +124,11 @@ export default function Settings() {
       </View>
 
       <View style={{ paddingHorizontal: space.side, paddingTop: 28, gap: 12 }}>
-        <Button kind="secondary" label="Sign out" onPress={() => router.replace('/welcome')} />
+        <Button
+          kind="secondary"
+          label="Sign out"
+          onPress={() => void signOut().then(() => router.replace('/welcome'))}
+        />
         <Button kind="secondary" label="Delete account" onPress={confirmDelete} />
         <Txt variant="small" tone="muted" numeric align="center">
           Version {Constants.expoConfig?.version ?? '1.0.0'}

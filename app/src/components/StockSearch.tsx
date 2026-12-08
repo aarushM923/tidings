@@ -1,23 +1,66 @@
 // Search by ticker or company name, with suggestions under the box when it is empty.
 // Used in onboarding step 3 and on the "Add stocks" screen.
-import { useState } from 'react';
+// The search runs 250 ms after the last key press, so typing "apple" makes one request,
+// not five. Answers that arrive after a newer search started are ignored.
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { searchSecurities, securityFor, SUGGESTED } from '@/fake/market';
-import { useStore } from '@/state/store';
+import { SUGGESTED } from '@/fake/market';
+import type { Listing } from '@/lib/queries';
+import { MAX_WATCHLIST, useStore } from '@/state/store';
 import { space, useTheme } from '@/theme';
 
 import { Rule } from './Rule';
 import { TextField } from './TextField';
 import { Txt } from './Txt';
 
+const DEBOUNCE_MS = 250;
+
 export function StockSearch() {
   const colors = useTheme();
-  const { watchlist, add, remove } = useStore();
+  const { watchlist, add, remove, search, listings } = useStore();
   const [query, setQuery] = useState('');
-  const results = query.trim()
-    ? searchSecurities(query)
-    : SUGGESTED.map((s) => securityFor(s)).filter((s) => s !== undefined);
+  const [suggestions, setSuggestions] = useState<Listing[]>([]);
+  const [results, setResults] = useState<Listing[]>([]);
+  const [status, setStatus] = useState<'idle' | 'searching' | 'done' | 'failed'>('idle');
+  const latest = useRef(0); // number of the newest search, to drop stale answers
+
+  // Suggestions (SPEC 12.1), with names from the database.
+  useEffect(() => {
+    listings(SUGGESTED)
+      .then(setSuggestions)
+      .catch(() => setSuggestions([]));
+  }, [listings]);
+
+  useEffect(() => {
+    const text = query.trim();
+    if (!text) return;
+    const id = ++latest.current;
+    const timer = setTimeout(() => {
+      setStatus('searching');
+      search(text)
+        .then((found) => {
+          if (id !== latest.current) return;
+          setResults(found);
+          setStatus('done');
+        })
+        .catch(() => {
+          if (id === latest.current) setStatus('failed');
+        });
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, search]);
+
+  const searching = query.trim().length > 0;
+  const shown = searching ? results : suggestions;
+  const full = watchlist.length >= MAX_WATCHLIST;
+
+  let heading = 'Suggestions';
+  if (searching && status === 'done') {
+    heading = `${results.length} ${results.length === 1 ? 'match' : 'matches'}`;
+  } else if (searching) {
+    heading = 'Searching';
+  }
 
   return (
     <View>
@@ -33,25 +76,31 @@ export function StockSearch() {
         />
       </View>
       <View style={{ paddingHorizontal: space.side, paddingBottom: 6 }}>
-        <Txt variant="small" tone="muted">
-          {query.trim() ? `${results.length} ${results.length === 1 ? 'match' : 'matches'}` : 'Suggestions'}
+        <Txt variant="small" tone="muted" numeric>
+          {full ? `Your watchlist is full at ${MAX_WATCHLIST}. Remove one to add another.` : heading}
         </Txt>
       </View>
       <Rule />
-      {results.length === 0 ? (
+      {searching && status === 'failed' ? (
+        <View style={{ padding: space.side }}>
+          <Txt tone="muted">Search is not working right now. Check your connection and try again.</Txt>
+        </View>
+      ) : null}
+      {searching && status === 'done' && results.length === 0 ? (
         <View style={{ padding: space.side }}>
           <Txt tone="muted">No US-listed stock or fund matches that.</Txt>
         </View>
       ) : null}
-      {results.map((s) => {
+      {(searching && status !== 'done' ? [] : shown).map((s) => {
         const added = watchlist.includes(s.symbol);
         return (
           <View key={s.symbol}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${added ? 'Remove' : 'Add'} ${s.symbol}, ${s.name}`}
-              accessibilityState={{ selected: added }}
-              onPress={() => (added ? remove(s.symbol) : add(s.symbol))}
+              accessibilityState={{ selected: added, disabled: !added && full }}
+              disabled={!added && full}
+              onPress={() => (added ? remove(s.symbol) : add(s))}
               style={({ pressed }) => ({
                 minHeight: 56,
                 paddingHorizontal: space.side,
@@ -69,7 +118,7 @@ export function StockSearch() {
                   {s.kind === 'adr' ? ' · ADR' : s.kind === 'etf' ? ' · Fund' : ''}
                 </Txt>
               </View>
-              <Txt variant="secondaryStrong" tone={added ? 'muted' : 'accent'}>
+              <Txt variant="secondaryStrong" tone={added || full ? 'muted' : 'accent'}>
                 {added ? 'Added' : 'Add'}
               </Txt>
             </Pressable>

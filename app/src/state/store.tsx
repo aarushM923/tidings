@@ -1,8 +1,29 @@
-// In-memory app state for Phase 1: the watchlist and the settings. Phase 2 swaps the
-// insides for Supabase reads and writes; screens keep calling the same hook.
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+// App state: who is signed in, their profile and their watchlist.
+//
+// Two modes, chosen by whether app/.env has the Supabase URL and key:
+// - Account mode: sign-in, profile and watchlist live in Supabase. Changes show on screen
+//   at once and are saved in the background; if a save fails, the change is undone and an
+//   alert says so.
+// - Sample mode: everything stays in memory, starting signed in as a sample user. Tests
+//   and the design screenshots run this way.
+// Screens call useStore() the same way in both modes.
+import type { Session } from '@supabase/supabase-js';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Alert } from 'react-native';
 
-import { DEFAULT_WATCHLIST } from '@/fake/market';
+import { DEFAULT_WATCHLIST, searchSecurities, securityFor } from '@/fake/market';
+import * as q from '@/lib/queries';
+import type { Listing } from '@/lib/queries';
+import { backendConfigured, supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
 
 export const MAX_WATCHLIST = 50; // SPEC 7: at most 50 per user
@@ -21,34 +42,226 @@ const SAMPLE_PROFILE: Profile = {
   quietEnd: '07:00',
 };
 
+const EMPTY_PROFILE: Profile = { ...SAMPLE_PROFILE, name: '', email: '' };
+
+export type AuthState = 'loading' | 'signedOut' | 'signedIn';
+
+// The email a code was just sent to. Kept here rather than in the screen's address, so an
+// email address never shows up in a web address bar or browser history.
+export type PendingSignIn = { email: string; createUser: boolean; name?: string };
+
 type Store = {
+  auth: AuthState;
   watchlist: string[];
-  add: (symbol: string) => void;
+  // The company name for a symbol, if the app has seen it (watchlist, search, sample data).
+  nameFor: (symbol: string) => string | undefined;
+  add: (listing: Listing | string) => void;
   remove: (symbol: string) => void;
   clear: () => void;
   profile: Profile;
   update: (patch: Partial<Profile>) => void;
+  search: (query: string) => Promise<Listing[]>;
+  listings: (symbols: string[]) => Promise<Listing[]>;
+  // Sign-in steps return a sentence to show, or null when they worked.
+  pending: PendingSignIn | null;
+  sendCode: (email: string, opts: { createUser: boolean; name?: string }) => Promise<string | null>;
+  verifyCode: (email: string, code: string) => Promise<string | null>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
 
-export function StoreProvider({ children, initialWatchlist = DEFAULT_WATCHLIST }: {
+function sampleListing(symbol: string): Listing | undefined {
+  const s = securityFor(symbol);
+  return s ? { symbol: s.symbol, name: s.name, kind: s.kind } : undefined;
+}
+
+function saveFailed() {
+  Alert.alert('Could not save', 'Your change was not saved. Check your connection and try again.');
+}
+
+export function StoreProvider({
+  children,
+  initialWatchlist = DEFAULT_WATCHLIST,
+  remote = backendConfigured,
+}: {
   children: ReactNode;
   initialWatchlist?: string[];
+  remote?: boolean;
 }) {
-  const [watchlist, setWatchlist] = useState<string[]>(initialWatchlist);
-  const [profile, setProfile] = useState<Profile>(SAMPLE_PROFILE);
-  const value = useMemo<Store>(
-    () => ({
+  const [auth, setAuth] = useState<AuthState>(remote ? 'loading' : 'signedIn');
+  const [session, setSession] = useState<Session | null>(null);
+  const [watchlist, setWatchlist] = useState<string[]>(remote ? [] : initialWatchlist);
+  const [profile, setProfile] = useState<Profile>(remote ? EMPTY_PROFILE : SAMPLE_PROFILE);
+  const [pending, setPending] = useState<PendingSignIn | null>(null);
+  // Names of every stock the app has seen, so rows can show "Apple Inc." for AAPL.
+  const known = useRef(new Map<string, Listing>());
+
+  const remember = useCallback((items: Listing[]) => {
+    for (const item of items) known.current.set(item.symbol, item);
+  }, []);
+
+  // Load the signed-in user's profile and watchlist.
+  const loadAccount = useCallback(async () => {
+    try {
+      const [p, items] = await Promise.all([q.loadProfile(), q.loadWatchlist()]);
+      remember(items);
+      setProfile(p);
+      setWatchlist(items.map((i) => i.symbol));
+      setAuth('signedIn');
+    } catch (error) {
+      // PGRST116 means "no row": the session belongs to an account that no longer exists
+      // (deleted on another phone). Forget the session and start over.
+      if ((error as { code?: string }).code === 'PGRST116') {
+        await supabase().auth.signOut({ scope: 'local' });
+        setAuth('signedOut');
+        return;
+      }
+      // Otherwise the data would not load (offline, most likely). Show the app anyway;
+      // the next launch tries again.
+      setAuth('signedIn');
+    }
+  }, [remember]);
+
+  // Account mode: pick up a saved session at launch, and follow sign-in and sign-out.
+  useEffect(() => {
+    if (!remote) return;
+    const client = supabase();
+    let active = true;
+    client.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (data.session) void loadAccount();
+      else setAuth('signedOut');
+    });
+    const { data: sub } = client.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === 'SIGNED_OUT') {
+        setAuth('signedOut');
+        setWatchlist([]);
+        setProfile(EMPTY_PROFILE);
+      }
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [remote, loadAccount]);
+
+  const userId = session?.user.id ?? null;
+
+  // Stable between renders, so the search box does not search again when a stock is added.
+  const search = useCallback(
+    async (query: string): Promise<Listing[]> => {
+      if (!remote) {
+        return searchSecurities(query).map((s) => ({ symbol: s.symbol, name: s.name, kind: s.kind }));
+      }
+      const found = await q.searchListings(query);
+      remember(found);
+      return found;
+    },
+    [remote, remember],
+  );
+
+  const listings = useCallback(
+    async (symbols: string[]): Promise<Listing[]> => {
+      if (!remote) return symbols.flatMap((s) => sampleListing(s) ?? []);
+      const found = await q.listingsFor(symbols);
+      remember(found);
+      return found;
+    },
+    [remote, remember],
+  );
+
+  const value = useMemo<Store>(() => {
+    const add = (item: Listing | string) => {
+      const listing = typeof item === 'string' ? (known.current.get(item) ?? sampleListing(item)) : item;
+      const symbol = typeof item === 'string' ? item : item.symbol;
+      if (listing) remember([listing]);
+      if (watchlist.includes(symbol) || watchlist.length >= MAX_WATCHLIST) return;
+      setWatchlist((w) => [...w, symbol]);
+      if (remote && userId) {
+        q.addToWatchlist(userId, symbol).catch(() => {
+          setWatchlist((w) => w.filter((s) => s !== symbol));
+          saveFailed();
+        });
+      }
+    };
+
+    const remove = (symbol: string) => {
+      const before = watchlist;
+      setWatchlist((w) => w.filter((s) => s !== symbol));
+      if (remote) {
+        q.removeFromWatchlist(symbol).catch(() => {
+          setWatchlist(before);
+          saveFailed();
+        });
+      }
+    };
+
+    const update = (patch: Partial<Profile>) => {
+      const before = profile;
+      setProfile((p) => ({ ...p, ...patch }));
+      if (remote && userId) {
+        q.saveProfile(userId, patch).catch(() => {
+          setProfile(before);
+          saveFailed();
+        });
+      }
+    };
+
+    return {
+      auth,
       watchlist,
-      add: (s) => setWatchlist((w) => (w.includes(s) || w.length >= MAX_WATCHLIST ? w : [...w, s])),
-      remove: (s) => setWatchlist((w) => w.filter((x) => x !== s)),
+      nameFor: (symbol) => known.current.get(symbol)?.name ?? securityFor(symbol)?.name,
+      add,
+      remove,
+      // Only clears the screen's copy (used when starting a new account in sample mode).
       clear: () => setWatchlist([]),
       profile,
-      update: (patch) => setProfile((p) => ({ ...p, ...patch })),
-    }),
-    [watchlist, profile],
-  );
+      update,
+
+      search,
+      listings,
+
+      pending,
+      sendCode: async (email, opts) => {
+        const message = remote ? await q.sendCode(email, opts) : null;
+        if (message === null) setPending({ email, ...opts });
+        return message;
+      },
+
+      verifyCode: async (email, code) => {
+        if (!remote) {
+          setAuth('signedIn'); // sample mode: any 6 digits work
+          return null;
+        }
+        const message = await q.verifyCode(email, code);
+        if (message === null) {
+          setPending(null);
+          await loadAccount();
+        }
+        return message;
+      },
+
+      signOut: async () => {
+        if (remote) await supabase().auth.signOut();
+        else setAuth('signedOut');
+      },
+
+      deleteAccount: async () => {
+        if (remote) {
+          await q.deleteAccount();
+          await supabase().auth.signOut({ scope: 'local' });
+        } else {
+          setAuth('signedOut');
+          setWatchlist([]);
+        }
+      },
+    };
+  }, [auth, watchlist, profile, pending, remote, userId, remember, loadAccount, search, listings]);
+
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
