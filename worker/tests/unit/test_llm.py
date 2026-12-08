@@ -168,3 +168,12 @@ def test_short_scales_are_checked() -> None:
             Rules(max_words=45),
         )
     assert numbers_in("under a 10b5-1 plan") == set()
+
+
+def test_too_long_retry_asks_for_a_margin() -> None:
+    long_text = "Apple cut its holiday iPhone forecast " + "on weak demand " * 8
+    llm = FakeLLM([ans(long_text, [1]), ans("Apple cut its holiday iPhone forecast.", [1])])
+    s = run(llm)
+    assert s.fallback is False  # type: ignore[attr-defined]
+    # 25 words is the limit for a price reason; the retry asks for 18.
+    assert llm.prompts[1].endswith("Use at most 18 words.")

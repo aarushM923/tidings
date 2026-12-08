@@ -61,6 +61,10 @@ class GroundingError(ValueError):
     pass
 
 
+class TooLongError(GroundingError):
+    """Over the word limit. Kept apart so the retry can ask for a clear margin."""
+
+
 def _scale(m: re.Match[str]) -> Decimal | None:
     """The multiplier for "M" or "million" after a number, or None when there is none."""
     word = m.group(3) or m.group(4)
@@ -125,7 +129,7 @@ def check(answer: Answer, sources: list[str], facts: list[str], rules: Rules) ->
 
     words = len(text.split())
     if words > rules.max_words:
-        raise GroundingError(f"The text has {words} words; the limit is {rules.max_words}.")
+        raise TooLongError(f"The text has {words} words; the limit is {rules.max_words}.")
     if banned := BANNED_RE.search(text):
         raise GroundingError(f"Do not use the word {banned.group(0)!r}.")
     if "!" in text or "—" in text:

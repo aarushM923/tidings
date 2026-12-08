@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from tidings.llm.client import LLM, LLMError
-from tidings.llm.grounding import GroundingError, Rules, check, parse_answer
+from tidings.llm.grounding import GroundingError, Rules, TooLongError, check, parse_answer
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +61,10 @@ def summarize(
             error = str(e)
             log.info("LLM answer rejected (try %d of 2, %s): %s", attempt, prompt_version, error)
             asked = f"{prompt}\n\nYour previous answer was rejected: {error} Try again."
+            if isinstance(e, TooLongError):
+                # Models count words loosely; asking for the limit again tends to land a word
+                # or two over it. Three quarters of the limit leaves room.
+                asked += f" Use at most {rules.max_words * 3 // 4} words."
             continue
         ids = sorted(set(answer.source_ids))
         return Summary(
