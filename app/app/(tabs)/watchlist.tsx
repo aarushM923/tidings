@@ -16,6 +16,7 @@ import { Sparkline } from '@/components/Sparkline';
 import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
 import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
+import { useCheckupAccess } from '@/lib/useCheckupAccess';
 import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
 import { useAnalysts, useEvents, useNow, useQuotes } from '@/state/market';
 import { useStore } from '@/state/store';
@@ -33,6 +34,7 @@ export default function Watchlist() {
   const { data: quotes } = useQuotes(watchlist);
   const { data: events } = useEvents(watchlist);
   const { data: analysts } = useAnalysts(watchlist);
+  const checkup = useCheckupAccess();
   const symbols = sortSymbols(watchlist, quotes, sort);
   // The newest price time on screen, for the "as of" line.
   const asOf = Object.values(quotes).reduce<Date | undefined>(
@@ -53,6 +55,11 @@ export default function Watchlist() {
         </View>
       ) : (
         <>
+          {checkup.visible ? (
+            <View style={{ paddingHorizontal: space.side, alignItems: 'flex-start' }}>
+              <Button kind="link" label="Check-up: your holdings at a glance" onPress={() => router.push('/checkup')} />
+            </View>
+          ) : null}
           <Segmented options={SORTS} value={sort} onChange={setSort} accessibilityLabel="Sort" />
           <CardStack style={{ paddingTop: 8 }}>
           {symbols.map((symbol) => {

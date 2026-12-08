@@ -32,6 +32,7 @@ JOBS: dict[str, tuple[str, int]] = {
     "sync": ("refresh securities, S&P 500 list and analyst trends", 2),
     "ideas": ("score and publish the monthly ideas", 8),
     "scoreboard": ("update pick returns", 8),
+    "checkup": ("work out each user's portfolio check-up after the close", 10),
     "backtest": ("run the Ideas backtest and write reports/backtest.md", 7),
     "metrics": ("write reports/metrics.md", 6),
     "backfill": ("fill a year of daily closes for watched stocks (needs TIINGO_API_KEY)", 3),
@@ -450,6 +451,26 @@ def _run_scoreboard(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_checkup(args: argparse.Namespace) -> int:
+    """Trading days 17:30: each user's portfolio check-up (SPEC 19), from stored data only."""
+    from tidings import db
+    from tidings.checkup.job import run_checkup
+    from tidings.clock import WEEKDAYS, is_trading_day, to_ny, utc_now
+    from tidings.ideas.live import SCOREBOARD_SLOTS
+
+    now = utc_now()
+    with db.connect(get_settings().require("database_url")) as conn:
+        if not args.force and not is_trading_day(to_ny(now).date()):
+            log.info("checkup: not a trading day")
+            return 0
+        # Same 17:30 slot as the scoreboard: both need the day's closes.
+        if not _due(conn, "checkup", SCOREBOARD_SLOTS, WEEKDAYS, now, args.force):
+            return 0
+        stats = db.run_job(conn, "checkup", now, lambda: run_checkup(conn, now))
+    log.info("checkup: %s", stats)
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
@@ -462,6 +483,7 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "backtest": _run_backtest,
     "ideas": _run_ideas,
     "scoreboard": _run_scoreboard,
+    "checkup": _run_checkup,
 }
 
 

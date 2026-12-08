@@ -13,6 +13,8 @@ import { View } from 'react-native';
 
 import { AnalystBar, buyShare } from '@/components/AnalystBar';
 import { Button } from '@/components/Button';
+import { SharesField } from '@/components/SharesField';
+import { useCheckupAccess } from '@/lib/useCheckupAccess';
 import { Card, CardHeading, CardLine, CardStack, type CardTone } from '@/components/Card';
 import { ChangeBadge } from '@/components/ChangeBadge';
 import { EventCard } from '@/components/EventCard';
@@ -52,6 +54,7 @@ export default function Company() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
   useEffect(() => logEvent('view_company', { symbol }), [symbol]);
   const { watchlist, add, remove, nameFor } = useStore();
+  const checkup = useCheckupAccess();
   const now = useNow();
   const { data, loading, failed } = useCompany(symbol);
   const { security: sec, quote: q, intraday, events: timeline, detail: d } = data;
@@ -210,6 +213,11 @@ export default function Company() {
         </>
       ) : null}
 
+      {watching && checkup.visible ? (
+        <View style={{ paddingHorizontal: space.side, paddingTop: 24 }}>
+          <SharesField key={`${symbol}:${checkup.shares[symbol]}`} symbol={symbol} initial={checkup.shares[symbol]} />
+        </View>
+      ) : null}
       <View style={{ paddingHorizontal: space.side, paddingTop: 20 }}>
         <Button
           kind="link"

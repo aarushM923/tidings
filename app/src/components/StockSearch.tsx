@@ -11,12 +11,14 @@ import { MAX_WATCHLIST, useStore } from '@/state/store';
 import { space, useTheme } from '@/theme';
 
 import { Rule } from './Rule';
+import { SharesField } from './SharesField';
 import { TextField } from './TextField';
 import { Txt } from './Txt';
 
 const DEBOUNCE_MS = 250;
 
-export function StockSearch() {
+// With `shares`, each added row gets an optional "shares you own" field (SPEC 19.1).
+export function StockSearch({ shares }: { shares?: Record<string, number> } = {}) {
   const colors = useTheme();
   const { watchlist, add, remove, search, listings } = useStore();
   const [query, setQuery] = useState('');
@@ -122,6 +124,16 @@ export function StockSearch() {
                 {added ? 'Added' : 'Add'}
               </Txt>
             </Pressable>
+            {added && shares ? (
+              <View style={{ paddingHorizontal: space.side, paddingBottom: 12 }}>
+                <SharesField
+                  key={`${s.symbol}:${shares[s.symbol]}`}
+                  symbol={s.symbol}
+                  initial={shares[s.symbol]}
+                  compact
+                />
+              </View>
+            ) : null}
             <Rule />
           </View>
         );

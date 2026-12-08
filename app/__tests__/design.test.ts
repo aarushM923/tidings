@@ -1,4 +1,5 @@
 // Design and copy rules that a test can check (SPEC 12.3, 12.4, 12.5, 11.6).
+import { CHECKUP_DISCLAIMER } from '../src/lib/checkup';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
@@ -145,4 +146,33 @@ test('the text consent wording matches SPEC 10.4 exactly', () => {
   expect(SMS_CONSENT_TEXT).toBe(
     'Text me alerts about stocks on my watchlist. Up to 2 texts a day. Msg and data rates may apply. Reply STOP to cancel, HELP for help.',
   );
+});
+
+describe('Check-up rules (SPEC 19.5)', () => {
+  test('the disclaimer is word for word', () => {
+    expect(CHECKUP_DISCLAIMER).toBe(
+      'This check-up describes your own holdings using public data. It is not advice to buy, sell or switch anything.',
+    );
+  });
+
+  const checkupFiles = files.filter((f) => /checkup|SharesField/i.test(f));
+
+  test('there are check-up files to check', () => {
+    expect(checkupFiles.length).toBeGreaterThanOrEqual(5);
+  });
+
+  // The disclaimer has to say "buy, sell or switch"; nothing else may.
+  test.each(checkupFiles.map((f) => [f.slice(root.length + 1), f]))('%s says the number and nothing more', (_, file) => {
+    for (const text of visibleText(readFileSync(file, 'utf8'))) {
+      if (text === CHECKUP_DISCLAIMER) continue;
+      expect(text).not.toMatch(/\b(buy|sell|switch|you should|too much|risky|diversify)\b/i);
+    }
+  });
+
+  test('Ideas code never imports the check-up', () => {
+    const ideaFiles = files.filter((f) => /idea|scoreboard|methodology/i.test(f));
+    for (const f of ideaFiles) {
+      expect(readFileSync(f, 'utf8')).not.toMatch(/from '[^']*(checkup|useCheckupAccess|SharesField)'/);
+    }
+  });
 });

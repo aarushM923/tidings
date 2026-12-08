@@ -7,6 +7,7 @@
 // - Sample mode: everything stays in memory, starting signed in as a sample user. Tests
 //   and the design screenshots run this way.
 // Screens call useStore() the same way in both modes.
+import { forgetCheckupVisible } from '@/lib/checkup';
 import type { Session } from '@supabase/supabase-js';
 import {
   createContext,
@@ -290,11 +291,13 @@ export function StoreProvider({
       },
 
       signOut: async () => {
+        forgetCheckupVisible();
         if (remote) await supabase().auth.signOut();
         else setAuth('signedOut');
       },
 
       deleteAccount: async () => {
+        forgetCheckupVisible();
         if (remote) {
           await q.deleteAccount();
           await supabase().auth.signOut({ scope: 'local' });

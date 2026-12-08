@@ -114,6 +114,8 @@ USER_WORDS = (
     "recipient",
     "email",
     "phone",
+    "holding",
+    "checkup",
 )
 
 
@@ -137,6 +139,9 @@ def test_the_ideas_modules_never_read_user_tables() -> None:
             "app_events",
             "deliveries",
             "push_tokens",
+            # SPEC 19.5: the check-up's data never reaches Ideas.
+            "public.holdings",
+            "checkup_results",
         ):
             assert table_name not in code, f"{path.name} mentions {table_name}"
 

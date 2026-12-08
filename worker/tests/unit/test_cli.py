@@ -17,6 +17,7 @@ def test_every_job_in_the_schedule_exists() -> None:
         "sync",
         "ideas",
         "scoreboard",
+        "checkup",
         "backtest",
         "metrics",
         "backfill",

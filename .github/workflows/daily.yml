@@ -2,7 +2,8 @@
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
 # is due (worker/tidings/clock.py). Switched on in Phase 3 for earnings; digest runs from
-# Phase 4; the scoreboard from Phase 8 (it does nothing until the first real publication).
+# Phase 4; the scoreboard from Phase 8 (it does nothing until the first real publication);
+# the portfolio check-up from Phase 10 (nothing to do until someone enters shares).
 name: daily
 
 on:
@@ -64,3 +65,5 @@ jobs:
         run: python -m tidings digest ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''
         run: python -m tidings scoreboard ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings checkup ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
