@@ -28,8 +28,10 @@
 3. Done: the app opens on the owner's iPhone in Expo Go (`npx expo start --go --tunnel` from `app/`).
 4. Owner decided to keep the current Supabase secret key and Anthropic key. Copy the keys
    into GitHub Actions secrets before the scheduled jobs are turned on (Phase 3).
-5. Owner: H3 (Twilio toll-free verification) and H4 (Apple and Google accounts). These do
-   not block Phase 1.
+5. H3: toll-free number +1 855 463 4568 bought on 2026-12-08. The verification form still
+   needs a website with the privacy policy and a screenshot of the text consent screen;
+   both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
+   for the owner. Neither blocks Phase 1.
 6. Phase 1: design system and static screens with fake data, ending at gate H6.
 
 ## Open questions
