@@ -1,0 +1,8 @@
+# Secret scan settings. Starts from gitleaks' built-in rules and allows one value.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local Supabase publishable key: the same on every install of the Supabase CLI and only accepted by the local stack on 127.0.0.1, so it is not a secret."
+regexTarget = "match"
+regexes = ['''sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH''']
