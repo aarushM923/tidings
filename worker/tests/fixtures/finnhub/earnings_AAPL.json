@@ -1,0 +1,15 @@
+{
+  "earningsCalendar": [
+    {
+      "date": "2027-01-27",
+      "epsActual": null,
+      "epsEstimate": 2.9581,
+      "hour": "",
+      "quarter": 1,
+      "revenueActual": null,
+      "revenueEstimate": 159451973892,
+      "symbol": "AAPL",
+      "year": 2027
+    }
+  ]
+}
