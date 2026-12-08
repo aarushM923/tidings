@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local backtest secrets
+.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local hosted-email backtest secrets
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -21,6 +21,11 @@ dev: db-start  ## Start local Supabase (needs Docker running) and the Expo dev s
 
 app-env:  ## Point the app at the hosted Supabase: copy only the EXPO_PUBLIC_ lines of .env to app/.env
 	@grep '^EXPO_PUBLIC_' .env > app/.env && echo "app/.env now points at the hosted project. Restart the Expo server."
+
+hosted-email:  ## Push only the sign-in email settings (6-digit code, code email) to the hosted project
+	mkdir -p supabase/hosted-email/supabase/templates
+	cp supabase/templates/code.html supabase/hosted-email/supabase/templates/code.html
+	npx supabase config push --workdir supabase/hosted-email --remote=aalsmdqibcaeimsmqjaf
 
 app-env-local:  ## Point the app at local Supabase (web preview only; a phone cannot reach 127.0.0.1)
 	@printf 'EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nEXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH\n' > app/.env && echo "app/.env now points at local Supabase. Restart the Expo server."

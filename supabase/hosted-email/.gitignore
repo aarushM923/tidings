@@ -1,0 +1,3 @@
+# Filled by `make hosted-email` from supabase/templates; the CLI writes .temp.
+supabase/templates/
+supabase/.temp/

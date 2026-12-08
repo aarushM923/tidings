@@ -37,7 +37,7 @@
 - Screenshots of every screen in light and dark: `docs/img/`, listed with the 12.5
   checklist in `docs/DESIGN_REVIEW.md`.
 
-### Phase 2: accounts and watchlist (built and tested locally; hosted setup needs the owner)
+### Phase 2: accounts and watchlist (done 2026-12-08)
 
 - Database: every SPEC 7 table with row-level security and hand-written grants, the
   sign-up profile trigger, the 50-stock limit, and `search_securities` (exact ticker
@@ -53,6 +53,11 @@
 - Checked in the browser preview against local Supabase: sign up with a real emailed
   code, wrong code and unknown email messages, add from suggestions and search, the list
   kept after a reload, remove, sign out, sign back in, delete.
+- Hosted project: tables and security rules pushed, `sync` filled it (6,425 securities),
+  `delete-account` deployed, sign-in email sent through Resend with 6-digit codes
+  (`make hosted-email`). The owner signed up on the iPhone with an emailed code and built
+  a watchlist (AAPL, MSFT, NVDA), which stayed after closing the app. Phase 2 acceptance
+  passed.
 
 ## Next
 
@@ -66,20 +71,16 @@
    both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
    for the owner. Neither blocks Phase 1.
 6. Done: gate H6, the owner approved the screens on 2026-12-08 after one design pass.
-7. Phase 2 hosted setup (needs the owner): type the Supabase database password into
-   `DATABASE_URL` in `.env`. Then the tables get pushed to the hosted project, the sync job
-   fills it, the code email and `delete-account` are deployed, `make app-env` points the
-   app at it, and the owner signs up on the phone and builds a watchlist (the Phase 2
-   acceptance check). Sign-in codes reach only the owner's email until Resend is set up
-   (gate H5).
+7. Done: Phase 2 hosted setup and the owner's phone sign-up. Next is Phase 3 (SPEC 13).
 8. Before the weekly schedule is turned on: copy `DATABASE_URL` and `SEC_CONTACT_EMAIL`
    into GitHub Actions secrets.
 
 ## Open questions
 
 - Phase 0 acceptance still needs H3 and H4 submitted by the owner.
-- Supabase's built-in email only reaches project team members, so the Resend domain from
-  gate H5 is needed before anyone other than the owner can sign up (see DECISIONS).
+- Sign-in email goes through Resend without a domain, so it reaches only the owner's own
+  email. The Resend domain from gate H5 is needed before anyone else can sign up (see
+  DECISIONS).
 - Push notifications cannot be tested in Expo Go; Phase 4 needs an EAS development build.
 - Data license (H7): recommended option costs about $250 to $500 a month, well above the
   SPEC 16 running cost. The owner decides before launch.

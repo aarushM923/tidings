@@ -1,0 +1,20 @@
+// Only the sign-in email settings, pushed to the hosted project with `make hosted-email`.
+// Pushing the full supabase/config.jsonc would overwrite hosted settings that are meant to
+// differ from local ones (site address, email rate limit, connection pool), so this file
+// declares nothing else. `supabase config push` leaves undeclared settings unchanged.
+// Paths are relative to supabase/hosted-email (the --workdir). The CLI only reads files inside
+// --workdir, so `make hosted-email` first copies supabase/templates/code.html in here.
+{
+  "project_id": "tidings",
+  "auth": {
+    "email": {
+      // The app's code screen takes exactly 6 digits; hosted projects default to 8.
+      "otp_length": 6,
+      "template": {
+        // New users get "confirmation", returning users get "magic_link": same email.
+        "confirmation": { "subject": "Your Tidings code", "content_path": "./supabase/templates/code.html" },
+        "magic_link": { "subject": "Your Tidings code", "content_path": "./supabase/templates/code.html" }
+      }
+    }
+  }
+}
