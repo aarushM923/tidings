@@ -36,6 +36,7 @@ JOBS: dict[str, tuple[str, int]] = {
     "scoreboard": ("update pick returns", 8),
     "backtest": ("run the Ideas backtest and write reports/backtest.md", 7),
     "metrics": ("write reports/metrics.md", 6),
+    "backfill": ("fill a year of daily closes for watched stocks (needs TIINGO_API_KEY)", 3),
 }
 
 
@@ -111,6 +112,15 @@ def _market() -> Any:
     return Finnhub(make_client(get_settings().require("finnhub_api_key")))
 
 
+def _history() -> Any:
+    """Tiingo for past daily closes, or None when there is no key (charts then grow a
+    day at a time)."""
+    from tidings.market.tiingo import Tiingo, make_client
+
+    key = get_settings().tiingo_api_key
+    return Tiingo(make_client(key)) if key else None
+
+
 def _llm() -> Any:
     """The LLM, or None when there is no key (the template fallbacks are used then)."""
     from tidings.llm.client import AnthropicLLM
@@ -137,13 +147,16 @@ def _run_tick(_args: argparse.Namespace) -> int:
         log.info("tick: outside 6:00 to 22:00 New York time on a weekday, nothing to do")
         return 0
     settings = get_settings()
-    market, llm = _market(), _llm()
+    market, llm, history = _market(), _llm(), _history()
     with (
         make_client(settings.require("sec_contact_email")) as sec_http,
         db.connect(settings.require("database_url")) as conn,
     ):
         stats = db.run_job(
-            conn, "tick", now, lambda: run_tick(PgStore(conn), market, Edgar(sec_http), llm, now)
+            conn,
+            "tick",
+            now,
+            lambda: run_tick(PgStore(conn), market, Edgar(sec_http), llm, now, history),
         )
     log.info("tick finished: %s", stats)
     return 0
@@ -167,11 +180,33 @@ def _run_earnings(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_backfill(_args: argparse.Namespace) -> int:
+    """A year of daily closes for every watched stock without one, all at once. The tick
+    does the same a few stocks at a time; this is for right after adding the key."""
+    from tidings import db
+    from tidings.backfill import backfill_closes
+    from tidings.clock import to_ny, utc_now
+    from tidings.store import PgStore
+
+    history = _history()
+    if history is None:
+        log.error("backfill: fill in TIINGO_API_KEY in .env first (free at tiingo.com)")
+        return 1
+    with db.connect(get_settings().require("database_url")) as conn:
+        store = PgStore(conn)
+        symbols = [w.symbol for w in store.watched()]
+        saved = backfill_closes(store, history, symbols, to_ny(utc_now()).date(), len(symbols))
+        conn.commit()
+    log.info("backfill finished: %s", saved)
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
     "tick": _run_tick,
     "earnings": _run_earnings,
+    "backfill": _run_backfill,
 }
 
 

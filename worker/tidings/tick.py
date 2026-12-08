@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
+from tidings.backfill import HistorySource, backfill_closes
 from tidings.clock import in_price_window, in_tick_window, to_ny
 from tidings.events.filings import build_filing_event, describe_6k, describe_8k
 from tidings.events.fmt import money, pct
@@ -99,9 +100,16 @@ class TickStats:
 
 
 def run_tick(
-    store: Store, market: MarketData, sec: FilingSource, llm: LLM | None, now: datetime
+    store: Store,
+    market: MarketData,
+    sec: FilingSource,
+    llm: LLM | None,
+    now: datetime,
+    history: HistorySource | None = None,
 ) -> dict[str, Any]:
-    """One tick. Returns counts for job_runs."""
+    """One tick. Returns counts for job_runs. `history` (Tiingo) fills a year of daily
+    closes for watched stocks that do not have one yet; without it charts grow a day at a
+    time."""
     stats = TickStats()
     if not in_tick_window(now):
         log.info("tick: outside 6:00 to 22:00 New York time on a weekday, nothing to do")
@@ -119,8 +127,11 @@ def run_tick(
             except Exception as exc:  # one company's bad filing must not stop the others
                 log.exception("tick: filings for %s failed", sec_.symbol)
                 stats.errors.append(f"filings {sec_.symbol}: {exc}"[:200])
+    backfilled: dict[str, int] = {}
+    if history is not None:
+        backfilled = backfill_closes(store, history, [w.symbol for w in watched], to_ny(now).date())
     # Step 4, dispatch of tier 1 events, is built in Phase 4.
-    return {"watched": len(watched), **stats.as_dict()}
+    return {"watched": len(watched), **stats.as_dict(), "backfilled": backfilled}
 
 
 # ---------------------------------------------------------------------------------------

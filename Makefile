@@ -66,6 +66,9 @@ lint:  ## ruff, mypy and the TypeScript type check and linter
 tick:  ## Run one worker tick locally
 	cd worker && .venv/bin/python -m tidings tick
 
+backfill-prices:  ## Fill a year of daily closes for watched stocks in the hosted database (needs TIINGO_API_KEY)
+	cd worker && .venv/bin/python -m tidings backfill
+
 sync-local:  ## Fill the local database with every US-listed stock and ETF (SEC + S&P 500 lists)
 	cd worker && DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres .venv/bin/python -m tidings sync --force
 

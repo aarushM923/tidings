@@ -137,6 +137,18 @@ def test_quotes_news_filings_and_earnings(conn: psycopg.Connection[Any]) -> None
     assert store.prune_intraday(NOW - timedelta(days=10)) == 1
     assert conn.execute(count).fetchone() == (1,)
 
+    # Past closes from the backfill never replace a stored close.
+    rows = [
+        (date(2026, 12, 4), Decimal("190.00"), None),
+        (day, Decimal("999.00"), Decimal("190.00")),  # Dec 8 is already stored above
+    ]
+    assert store.save_closes("NVDA", rows) == 1
+    assert store.close_counts(["NVDA", "MSFT"], date(2026, 12, 1)) == {"NVDA": 2}
+    row = conn.execute(
+        "select close from public.quotes_daily where symbol = 'NVDA' and date = %s", (day,)
+    ).fetchone()
+    assert row == (Decimal("186.0000"),)
+
     item = NewsItem("NVDA", "v1", "Nvidia falls", "Reuters", "https://news.test/1", NOW)
     assert store.save_news([item]) == 1
     assert store.save_news([item]) == 0

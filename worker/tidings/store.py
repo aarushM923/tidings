@@ -71,6 +71,15 @@ class Store(Protocol):
         """Delete intraday prices older than `before`. Returns how many were deleted."""
         ...
 
+    def close_counts(self, symbols: Sequence[str], since: date) -> dict[str, int]:
+        """How many daily closes each symbol has on or after `since` (missing means 0)."""
+        ...
+
+    def save_closes(self, symbol: str, rows: Sequence[tuple[date, Decimal, Decimal | None]]) -> int:
+        """Store past daily closes (day, close, previous close), keeping any close already
+        stored for a day. Returns how many were new."""
+        ...
+
     def save_news(self, items: Sequence[NewsItem]) -> int:
         """Store headlines (never article text). Returns how many were new."""
         ...
@@ -187,6 +196,31 @@ class PgStore:
     def prune_intraday(self, before: datetime) -> int:
         cur = self.conn.execute("delete from public.quotes_intraday where at < %s", (before,))
         return cur.rowcount
+
+    def close_counts(self, symbols: Sequence[str], since: date) -> dict[str, int]:
+        rows = self.conn.execute(
+            """
+            select symbol, count(*) from public.quotes_daily
+            where symbol = any(%s) and date >= %s group by symbol
+            """,
+            (list(symbols), since),
+        ).fetchall()
+        return {s: int(n) for s, n in rows}
+
+    def save_closes(self, symbol: str, rows: Sequence[tuple[date, Decimal, Decimal | None]]) -> int:
+        if not rows:
+            return 0
+        before = self.close_counts([symbol], date.min).get(symbol, 0)
+        with self.conn.cursor() as cur:
+            cur.executemany(
+                """
+                insert into public.quotes_daily (symbol, date, close, prev_close, fetched_at)
+                values (%s, %s, %s, %s, now())
+                on conflict (symbol, date) do nothing
+                """,
+                [(symbol, d, c, p) for d, c, p in rows],
+            )
+        return self.close_counts([symbol], date.min).get(symbol, 0) - before
 
     def save_news(self, items: Sequence[NewsItem]) -> int:
         new = 0
@@ -310,6 +344,21 @@ class MemoryStore:
 
     def save_intraday(self, symbol: str, at: datetime, price: Decimal) -> None:
         self.intraday.setdefault((symbol, at), price)
+
+    def close_counts(self, symbols: Sequence[str], since: date) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for s, d in self.quotes:
+            if s in symbols and d >= since:
+                out[s] = out.get(s, 0) + 1
+        return out
+
+    def save_closes(self, symbol: str, rows: Sequence[tuple[date, Decimal, Decimal | None]]) -> int:
+        new = 0
+        for d, c, p in rows:
+            if (symbol, d) not in self.quotes:
+                self.quotes[(symbol, d)] = (c, p if p is not None else c)
+                new += 1
+        return new
 
     def prune_intraday(self, before: datetime) -> int:
         old = [k for k in self.intraday if k[1] < before]

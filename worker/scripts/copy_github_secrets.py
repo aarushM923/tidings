@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 NEEDED = ("DATABASE_URL", "SEC_CONTACT_EMAIL", "FINNHUB_API_KEY", "ANTHROPIC_API_KEY")
+OPTIONAL = ("TIINGO_API_KEY",)  # copied when filled in; the jobs work without it
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
@@ -37,7 +38,7 @@ def main() -> int:
     if gh is None:
         print("The GitHub CLI is not installed. Install it with: brew install gh")
         return 1
-    for name in NEEDED:
+    for name in NEEDED + tuple(n for n in OPTIONAL if env.get(n)):
         # Fixed arguments; the value goes in on standard input, never on the command line.
         result = subprocess.run([gh, "secret", "set", name], input=env[name], text=True)  # noqa: S603
         if result.returncode != 0:
