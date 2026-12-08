@@ -15,7 +15,7 @@ import logging
 import sys
 from collections.abc import Callable, Sequence
 
-from tidings.config import APP_NAME
+from tidings.config import APP_NAME, get_settings
 from tidings.privacy import setup_logging
 
 log = logging.getLogger("tidings")
@@ -43,12 +43,38 @@ def _not_built(job: str) -> Callable[[argparse.Namespace], int]:
     return run
 
 
+def _run_sync(_args: argparse.Namespace) -> int:
+    """Download the SEC and S&P 500 lists and refresh the securities table."""
+    # Imported here so jobs that do not need the database start without loading psycopg.
+    import httpx
+
+    from tidings import db
+    from tidings.clock import utc_now
+    from tidings.sec.edgar import Edgar, make_client
+    from tidings.sync import WIKI_USER_AGENT, LiveSources, run_sync
+
+    settings = get_settings()
+    database_url = settings.require("database_url")
+    contact = settings.require("sec_contact_email")
+    with (
+        make_client(contact) as sec_http,
+        httpx.Client(headers={"User-Agent": WIKI_USER_AGENT}, timeout=30.0) as wiki_http,
+        db.connect(database_url) as conn,
+    ):
+        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), utc_now())
+    return 0
+
+
+# Jobs that are built. The rest print which phase builds them.
+BUILT: dict[str, Callable[[argparse.Namespace], int]] = {"sync": _run_sync}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tidings", description=f"{APP_NAME} worker")
     sub = parser.add_subparsers(dest="job", required=True, metavar="job")
     for name, (what, _phase) in JOBS.items():
         p = sub.add_parser(name, help=what)
-        p.set_defaults(run=_not_built(name))
+        p.set_defaults(run=BUILT.get(name, _not_built(name)))
     return parser
 
 

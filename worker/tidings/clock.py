@@ -7,7 +7,7 @@ actually due. All functions take an explicit `now` so tests can use fixed times.
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
@@ -32,6 +32,12 @@ TICK_WINDOW_END = time(22, 0)
 def _nyse() -> xcals.ExchangeCalendar:
     # XNYS is the exchange_calendars code for the New York Stock Exchange.
     return xcals.get_calendar("XNYS")
+
+
+def utc_now() -> datetime:
+    """The current time in UTC. Jobs call this once and pass the value down, so tests can
+    use a fixed time instead."""
+    return datetime.now(UTC)
 
 
 def to_ny(now: datetime) -> datetime:

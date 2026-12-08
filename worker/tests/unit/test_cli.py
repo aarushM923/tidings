@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tidings.__main__ import JOBS, main
+from tidings import config
+from tidings.__main__ import BUILT, JOBS, main
 
 
 def test_every_job_in_the_schedule_exists() -> None:
@@ -22,9 +23,17 @@ def test_every_job_in_the_schedule_exists() -> None:
     assert set(JOBS) == expected
 
 
-@pytest.mark.parametrize("job", sorted(JOBS))
+@pytest.mark.parametrize("job", sorted(set(JOBS) - set(BUILT)))
 def test_unbuilt_jobs_exit_cleanly(job: str) -> None:
     assert main([job]) == 0
+
+
+def test_sync_without_a_database_url_says_what_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("tidings.__main__.get_settings", lambda: config.Settings())
+    with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
+        main(["sync"])
 
 
 def test_unknown_job_is_rejected() -> None:

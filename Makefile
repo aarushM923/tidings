@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev web screenshots db-start db-stop test test-worker test-app test-db lint tick backtest secrets
+.PHONY: help setup dev web screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local backtest secrets
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -48,6 +48,9 @@ lint:  ## ruff, mypy and the TypeScript type check and linter
 
 tick:  ## Run one worker tick locally
 	cd worker && .venv/bin/python -m tidings tick
+
+sync-local:  ## Fill the local database with every US-listed stock and ETF (SEC + S&P 500 lists)
+	cd worker && DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres .venv/bin/python -m tidings sync
 
 backtest:  ## Run the Ideas backtest
 	cd worker && .venv/bin/python -m tidings backtest

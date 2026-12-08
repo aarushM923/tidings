@@ -1,0 +1,61 @@
+"""SEC EDGAR client (SPEC 8.2).
+
+The SEC asks every automated client to say who it is in the User-Agent header, with a
+contact email, and to stay under 10 requests a second. Every download is kept under
+worker/data/cache/sec/ so a rerun does not fetch it again.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from tidings.config import APP_NAME, DATA_DIR
+from tidings.http import cached_get_text
+
+TICKERS_EXCHANGE_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
+SEC_CACHE_DIR = DATA_DIR / "cache" / "sec"
+
+# The ticker list changes a little every day; a day-old copy is fine for a weekly job.
+TICKER_LIST_MAX_AGE = timedelta(hours=20)
+
+
+def make_client(contact_email: str) -> httpx.Client:
+    """An httpx client with the User-Agent the SEC requires."""
+    return httpx.Client(
+        headers={"User-Agent": f"{APP_NAME} {contact_email}"},
+        timeout=30.0,
+        follow_redirects=True,
+    )
+
+
+class Edgar:
+    def __init__(
+        self,
+        client: httpx.Client,
+        *,
+        cache_dir: Path = SEC_CACHE_DIR,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._client = client
+        self._cache_dir = cache_dir
+        self._sleep = sleep
+
+    def company_tickers_exchange(self, now: datetime) -> dict[str, Any]:
+        """Every SEC filer's ticker, name, CIK and exchange."""
+        text = cached_get_text(
+            self._client,
+            TICKERS_EXCHANGE_URL,
+            self._cache_dir / "company_tickers_exchange.json",
+            max_age=TICKER_LIST_MAX_AGE,
+            now=now,
+            sleep=self._sleep,
+        )
+        data: dict[str, Any] = json.loads(text)
+        return data
