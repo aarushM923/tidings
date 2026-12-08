@@ -68,8 +68,11 @@ class MarketData(Protocol):
         """Headlines the vendor tagged to this symbol between two dates, inclusive."""
         ...
 
-    def earnings_calendar(self, start: date, end: date) -> list[EarningsRow]:
-        """Every company's earnings dates in the range, with estimates and actuals."""
+    def earnings_calendar(
+        self, start: date, end: date, symbol: str | None = None
+    ) -> list[EarningsRow]:
+        """Earnings dates in the range, with estimates and actuals: every company's, or one
+        company's when `symbol` is given."""
         ...
 
     def recommendations(self, symbol: str) -> list[Recommendation]:

@@ -153,8 +153,13 @@ class Finnhub:
         self._news_cache[key] = (self._clock(), items)
         return items
 
-    def earnings_calendar(self, start: date, end: date) -> list[EarningsRow]:
-        data = self._get("/calendar/earnings", **{"from": start.isoformat(), "to": end.isoformat()})
+    def earnings_calendar(
+        self, start: date, end: date, symbol: str | None = None
+    ) -> list[EarningsRow]:
+        params = {"from": start.isoformat(), "to": end.isoformat()}
+        if symbol:
+            params["symbol"] = symbol
+        data = self._get("/calendar/earnings", **params)
         return parse_earnings(data)
 
     def recommendations(self, symbol: str) -> list[Recommendation]:

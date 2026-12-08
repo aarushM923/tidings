@@ -28,9 +28,15 @@ class FakeMarket:
         self.calls.append(("company_news", symbol))
         return [n for n in self.news.get(symbol, []) if start <= n.published_at.date() <= end]
 
-    def earnings_calendar(self, start: date, end: date) -> list[EarningsRow]:
-        self.calls.append(("earnings_calendar", ""))
-        return [e for e in self.earnings if start <= e.report_date <= end]
+    def earnings_calendar(
+        self, start: date, end: date, symbol: str | None = None
+    ) -> list[EarningsRow]:
+        self.calls.append(("earnings_calendar", symbol or ""))
+        return [
+            e
+            for e in self.earnings
+            if start <= e.report_date <= end and (symbol is None or e.symbol == symbol)
+        ]
 
     def recommendations(self, symbol: str) -> list[Recommendation]:
         self.calls.append(("recommendations", symbol))

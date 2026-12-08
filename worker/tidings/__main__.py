@@ -14,6 +14,7 @@ import argparse
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from typing import Any
 
 from tidings.config import APP_NAME, get_settings
 from tidings.privacy import setup_logging
@@ -61,12 +62,78 @@ def _run_sync(_args: argparse.Namespace) -> int:
         httpx.Client(headers={"User-Agent": WIKI_USER_AGENT}, timeout=30.0) as wiki_http,
         db.connect(database_url) as conn,
     ):
-        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), utc_now())
+        # Analyst trends need Finnhub; without a key the securities refresh still runs.
+        market = _market() if settings.finnhub_api_key else None
+        run_sync(conn, LiveSources(Edgar(sec_http), wiki_http), utc_now(), market)
+    return 0
+
+
+def _market() -> Any:
+    """The live Finnhub client. Imported here so jobs that do not need it load faster."""
+    from tidings.market.finnhub import Finnhub, make_client
+
+    return Finnhub(make_client(get_settings().require("finnhub_api_key")))
+
+
+def _llm() -> Any:
+    """The LLM, or None when there is no key (the template fallbacks are used then)."""
+    from tidings.llm.client import AnthropicLLM
+
+    settings = get_settings()
+    if not settings.anthropic_api_key:
+        log.warning("No ANTHROPIC_API_KEY: summaries use the plain templates")
+        return None
+    return AnthropicLLM(settings.anthropic_api_key, settings.llm_model)
+
+
+def _run_tick(_args: argparse.Namespace) -> int:
+    """Prices, news and filings for watched companies (dispatch comes in Phase 4)."""
+    from tidings import db
+    from tidings.clock import in_tick_window, utc_now
+    from tidings.sec.edgar import Edgar, make_client
+    from tidings.store import PgStore
+    from tidings.tick import run_tick
+
+    now = utc_now()
+    if not in_tick_window(now):
+        # The cron wakes the worker in a wide window; most wake-ups outside 6:00 to 22:00
+        # New York time end here without touching the database.
+        log.info("tick: outside 6:00 to 22:00 New York time on a weekday, nothing to do")
+        return 0
+    settings = get_settings()
+    market, llm = _market(), _llm()
+    with (
+        make_client(settings.require("sec_contact_email")) as sec_http,
+        db.connect(settings.require("database_url")) as conn,
+    ):
+        stats = db.run_job(
+            conn, "tick", now, lambda: run_tick(PgStore(conn), market, Edgar(sec_http), llm, now)
+        )
+    log.info("tick finished: %s", stats)
+    return 0
+
+
+def _run_earnings(_args: argparse.Namespace) -> int:
+    """Earnings calendar: upcoming reports and results for watched companies."""
+    from tidings import db
+    from tidings.clock import utc_now
+    from tidings.earnings_job import run_earnings
+    from tidings.store import PgStore
+
+    now = utc_now()
+    market = _market()
+    with db.connect(get_settings().require("database_url")) as conn:
+        stats = db.run_job(conn, "earnings", now, lambda: run_earnings(PgStore(conn), market, now))
+    log.info("earnings finished: %s", stats)
     return 0
 
 
 # Jobs that are built. The rest print which phase builds them.
-BUILT: dict[str, Callable[[argparse.Namespace], int]] = {"sync": _run_sync}
+BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
+    "sync": _run_sync,
+    "tick": _run_tick,
+    "earnings": _run_earnings,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:

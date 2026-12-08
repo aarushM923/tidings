@@ -25,8 +25,11 @@ import psycopg
 
 from tidings import db
 from tidings.config import DATA_DIR
+from tidings.earnings_job import run_analyst_trends
 from tidings.http import cached_get_text
+from tidings.market.base import MarketData
 from tidings.sec.edgar import Edgar
+from tidings.store import PgStore
 from tidings.universe.securities import build_universe, parse_sec_tickers
 from tidings.universe.sp500 import MIN_MEMBERS, SP500_URL, parse_sp500
 
@@ -106,8 +109,21 @@ def sync_steps(
     return stats
 
 
-def run_sync(conn: psycopg.Connection[Any], sources: SyncSources, now: datetime) -> dict[str, Any]:
-    """Run the job as one transaction, logged in job_runs."""
-    stats = db.run_job(conn, "sync", now, lambda: sync_steps(conn, sources, now))
+def run_sync(
+    conn: psycopg.Connection[Any],
+    sources: SyncSources,
+    now: datetime,
+    market: MarketData | None = None,
+) -> dict[str, Any]:
+    """Run the job as one transaction, logged in job_runs. With a market data provider, it
+    also writes the month's analyst trend events for watched stocks."""
+
+    def work() -> dict[str, Any]:
+        stats = sync_steps(conn, sources, now)
+        if market is not None:
+            stats |= run_analyst_trends(PgStore(conn), market, now)
+        return stats
+
+    stats = db.run_job(conn, "sync", now, work)
     log.info("sync finished: %s", stats)
     return stats
