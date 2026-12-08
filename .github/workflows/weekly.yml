@@ -1,16 +1,16 @@
 # Saturday 9:00 weekly summary, Sunday 3:00 sync, Monday 8:00 metrics (New York time).
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
-# is due (worker/tidings/clock.py). Schedules stay commented out until the phase that
-# switches them on.
+# is due (worker/tidings/clock.py). Switched on in Phase 3 for the Sunday sync; weekly and
+# metrics print that they are not built yet until their phases.
 name: weekly
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "0 13-14 * * 6"   # Saturday 9:00 New York
-  #   - cron: "0 7-8 * * 0"     # Sunday 3:00 New York
-  #   - cron: "0 12-13 * * 1"   # Monday 8:00 New York
+  schedule:
+    - cron: "0 13-14 * * 6"   # Saturday 9:00 New York
+    - cron: "0 7-8 * * 0"     # Sunday 3:00 New York
+    - cron: "0 12-13 * * 1"   # Monday 8:00 New York
 
 permissions:
   contents: read
@@ -44,12 +44,22 @@ jobs:
       DELIVERY_ALLOWLIST: ${{ vars.DELIVERY_ALLOWLIST }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Until the repository secrets are added, scheduled runs stop here with a warning
+      # instead of failing every time. Once DATABASE_URL is set, everything below runs.
+      - if: env.DATABASE_URL == ''
+        run: echo "::warning::Repository secrets are not set yet, so the jobs were skipped. See docs/PROGRESS.md."
+      - if: env.DATABASE_URL != ''
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: worker/pyproject.toml
-      - run: pip install -e .
-      - run: python -m tidings weekly
-      - run: python -m tidings sync
-      - run: python -m tidings metrics
+      - if: env.DATABASE_URL != ''
+        run: pip install -e .
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings weekly
+      # Runs only in its Sunday 3:00 slot, or any time when started by hand.
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings sync ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings metrics

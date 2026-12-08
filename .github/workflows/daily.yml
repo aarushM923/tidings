@@ -1,16 +1,16 @@
 # Earnings calendar at 7:00, 17:00 and 20:30, and the daily digest at 7:00, New York time on weekdays. Also the 17:30 scoreboard on trading days.
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
-# is due (worker/tidings/clock.py). Schedules stay commented out until the phase that
-# switches them on.
+# is due (worker/tidings/clock.py). Switched on in Phase 3 for earnings; digest and
+# scoreboard print that they are not built yet until their phases.
 name: daily
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   # Half-hourly wake-ups around each New York slot in both EST and EDT.
-  #   - cron: "0,30 11-12,21-22 * * 1-5"
-  #   - cron: "30 0-1 * * 2-6"
+  schedule:
+    # Half-hourly wake-ups around each New York slot in both EST and EDT.
+    - cron: "0,30 11-12,21-22 * * 1-5"
+    - cron: "30 0-1 * * 2-6"
 
 permissions:
   contents: read
@@ -44,12 +44,22 @@ jobs:
       DELIVERY_ALLOWLIST: ${{ vars.DELIVERY_ALLOWLIST }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Until the repository secrets are added, scheduled runs stop here with a warning
+      # instead of failing every time. Once DATABASE_URL is set, everything below runs.
+      - if: env.DATABASE_URL == ''
+        run: echo "::warning::Repository secrets are not set yet, so the jobs were skipped. See docs/PROGRESS.md."
+      - if: env.DATABASE_URL != ''
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: worker/pyproject.toml
-      - run: pip install -e .
-      - run: python -m tidings earnings
-      - run: python -m tidings digest
-      - run: python -m tidings scoreboard
+      - if: env.DATABASE_URL != ''
+        run: pip install -e .
+      # A manual run from the Actions tab runs even outside the job's time slot.
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings earnings ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings digest
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings scoreboard
