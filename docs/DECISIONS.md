@@ -148,6 +148,10 @@ this entry is what the app follows.
   user; docs/DATA_LICENSING.md still decides the plan before invitees join.
 - The Company page opens on the first range that has at least two points (1D, 1M, 1Y, 1W)
   instead of a blank chart.
+- SPEC 4 lists "No intraday charts. Daily closes only." as a non-goal. The owner's request
+  for 1D and 1W ranges (2026-12-09) replaces that line: 1D and 1W draw the 15-minute prices
+  the tick records; 1M and 1Y still use daily closes. No new data source is involved (the
+  prices are the same Finnhub quotes the tick already reads).
 - The local working-rules file for the coding assistant is no longer in the repository; it
   stays on the owner's machine and is ignored by git. Older commits still contain it.
 
