@@ -5,6 +5,7 @@ import {
   formatChangePct,
   formatCompactMoney,
   formatDate,
+  formatDateline,
   formatDayHeading,
   formatPrice,
   formatTime,
@@ -49,6 +50,12 @@ describe('prices and changes', () => {
 describe('dates in New York time', () => {
   // Tue Dec 8, 2026, 4:30 PM in New York (21:30 UTC, winter time is UTC-5).
   const now = new Date('2026-12-08T21:30:00Z');
+
+  test('dateline at the top of each tab', () => {
+    expect(formatDateline(now)).toBe('Tuesday, December 8');
+    // 03:00 UTC on Dec 8 is still Monday evening in New York.
+    expect(formatDateline(new Date('2026-12-08T03:00:00Z'))).toBe('Monday, December 7');
+  });
 
   test('clock time', () => {
     expect(formatTime(new Date('2026-12-08T21:05:00Z'))).toBe('4:05 PM');

@@ -1,6 +1,6 @@
 // Hand-checked values for the watchlist and chart calculations.
 import { guideValues, linePath, valueRange, xFor, yFor } from '../src/lib/chart';
-import { dayChange, groupByDay, lastDays, sortSymbols } from '../src/lib/market';
+import { dayChange, groupByDay, lastDays, pickLead, sortSymbols } from '../src/lib/market';
 import { stocksButtonLabel } from '../src/lib/onboarding';
 import { toE164US } from '../src/lib/validate';
 import type { MarketEvent, Quote } from '../src/types';
@@ -47,6 +47,30 @@ test('events are grouped under day headings, newest first', () => {
     { title: '2026-12-08', data: [expect.objectContaining({ id: 'c' }), expect.objectContaining({ id: 'b' })] },
     { title: '2026-12-07', data: [expect.objectContaining({ id: 'a' })] },
   ]);
+});
+
+test('the lead story is the newest important event from today', () => {
+  const ev = (id: string, tier: 1 | 2 | 3, iso: string): MarketEvent => ({
+    id,
+    symbol: 'X',
+    kind: 'price_move',
+    tier,
+    occurredAt: new Date(iso),
+    title: id,
+    summary: '',
+    sources: [],
+    numbers: [],
+  });
+  const isToday = (d: Date) => d.toISOString().startsWith('2026-12-08');
+  const list = [
+    ev('old-important', 1, '2026-12-07T20:00:00Z'),
+    ev('today-early', 1, '2026-12-08T14:00:00Z'),
+    ev('today-late', 1, '2026-12-08T20:00:00Z'),
+    ev('today-minor', 2, '2026-12-08T21:00:00Z'),
+  ];
+  expect(pickLead(list, isToday)?.id).toBe('today-late');
+  // Nothing important today means no lead story.
+  expect(pickLead([ev('a', 2, '2026-12-08T14:00:00Z'), list[0]!], isToday)).toBeUndefined();
 });
 
 test('last N days keeps only dates after the cutoff', () => {

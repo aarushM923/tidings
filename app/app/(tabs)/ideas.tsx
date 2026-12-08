@@ -10,18 +10,20 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { IDEAS_ENABLED } from '@/config';
+import { FAKE_NOW } from '@/fake/market';
+import { formatDateline } from '@/lib/format';
 import { space } from '@/theme';
 
 export default function Ideas() {
   if (IDEAS_ENABLED) {
     return (
-      <Screen title="Ideas">
+      <Screen title="Ideas" dateline={formatDateline(FAKE_NOW)}>
         <IdeasList />
       </Screen>
     );
   }
   return (
-    <Screen title="Ideas">
+    <Screen title="Ideas" dateline={formatDateline(FAKE_NOW)}>
       <View style={{ paddingHorizontal: space.side, gap: 12, paddingBottom: 16 }}>
         <Txt variant="heading">Ideas start after review</Txt>
         <Txt>

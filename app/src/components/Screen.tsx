@@ -1,5 +1,7 @@
 // Page wrapper: paper background, safe-area padding at the top when there is no header,
-// and an optional serif title. `scroll` wraps the content in a ScrollView.
+// and an optional serif title. With a `dateline`, the title becomes a newspaper-style
+// masthead: the date above, the title, and a heavy ink rule below.
+// `scroll` wraps the content in a ScrollView.
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +12,7 @@ import { Txt } from './Txt';
 
 type Props = {
   title?: string;
+  dateline?: string; // "Tuesday, December 8", shown small above the title on the tabs
   right?: ReactNode; // something at the top right of the title row, like "Add"
   scroll?: boolean;
   // Screens inside a stack with a native header already have the top inset handled.
@@ -18,24 +21,24 @@ type Props = {
   children: ReactNode;
 };
 
-export function Screen({ title, right, scroll = true, hasHeader = false, footer, children }: Props) {
+export function Screen({ title, dateline, right, scroll = true, hasHeader = false, footer, children }: Props) {
   const colors = useTheme();
   const head = title ? (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-        paddingHorizontal: space.side,
-        paddingTop: hasHeader ? 8 : 16,
-        paddingBottom: 12,
-        gap: 12,
-      }}
-    >
-      <Txt variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>
-        {title}
-      </Txt>
-      {right}
+    <View style={{ paddingHorizontal: space.side, paddingTop: hasHeader ? 8 : 12 }}>
+      {dateline ? (
+        <Txt variant="small" tone="muted" style={{ marginBottom: 2 }}>
+          {dateline}
+        </Txt>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+        <Txt variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>
+          {title}
+        </Txt>
+        {right}
+      </View>
+      {/* The masthead rule: 2 points of ink, like the line under a newspaper's name. */}
+      <View style={{ height: dateline ? 2 : 0, backgroundColor: colors.ink, marginTop: 10 }} />
+      <View style={{ height: dateline ? 0 : 2 }} />
     </View>
   ) : null;
 

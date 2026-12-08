@@ -61,7 +61,10 @@ Step 7 of onboarding ("Done") lands on the Watchlist, so it has no screen of its
 - [x] Green and red only on price changes, always next to a + or minus sign.
 - [x] The accent color only on links and the one primary button per screen.
 - [x] Charts: one 1.5-point ink line, no fill, three faint rules with muted labels, the
-      latest value labeled at the end.
+      latest value labeled at the end. The small one-month lines on Watchlist rows are ink
+      only, with no labels (logged in DECISIONS).
+- [x] Newspaper structure: each tab has a masthead (date, serif title, heavy rule), sections
+      open with a short heavy rule, and Updates leads with the day's top story.
 - [x] 44-point minimum touch targets; 16-point side margins.
 - [x] No text has a fixed height, so layouts grow at 130% system text size. To be checked
       on the owner's phone (Settings, Accessibility, Larger Text).

@@ -10,6 +10,8 @@ import { Screen } from '@/components/Screen';
 import { KeyValue, SectionHeading } from '@/components/Section';
 import { Txt } from '@/components/Txt';
 import { TEXTS_AVAILABLE } from '@/config';
+import { FAKE_NOW } from '@/fake/market';
+import { formatDateline } from '@/lib/format';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
 import type { Reach, Sensitivity } from '@/types';
@@ -49,7 +51,7 @@ export default function Settings() {
     );
 
   return (
-    <Screen title="Settings">
+    <Screen title="Settings" dateline={formatDateline(FAKE_NOW)}>
       <SectionHeading>Account</SectionHeading>
       <Rule />
       <KeyValue label="Name" value={profile.name} numeric={false} />

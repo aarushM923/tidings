@@ -11,11 +11,12 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { Row } from '@/components/Section';
 import { Segmented } from '@/components/Segmented';
+import { Sparkline } from '@/components/Sparkline';
 import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
 import { events, FAKE_NOW, quotes, securityFor } from '@/fake/market';
-import { formatAge, formatPrice, formatTime } from '@/lib/format';
-import { dayChange, latestFor, type SortMode, sortSymbols } from '@/lib/market';
+import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
+import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
 
@@ -33,6 +34,7 @@ export default function Watchlist() {
   return (
     <Screen
       title="Watchlist"
+      dateline={formatDateline(FAKE_NOW)}
       right={<Button kind="link" label="Add" onPress={() => router.push('/add')} />}
     >
       {symbols.length === 0 ? (
@@ -54,7 +56,7 @@ export default function Watchlist() {
                   onPress={() => router.push({ pathname: '/company/[symbol]', params: { symbol } })}
                   accessibilityLabel={`${symbol}, ${name}`}
                 >
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Txt variant="bodyStrong">{symbol}</Txt>
                       <Txt variant="secondary" tone="muted" numberOfLines={1}>
@@ -62,10 +64,18 @@ export default function Watchlist() {
                       </Txt>
                     </View>
                     {q ? (
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <Txt numeric>{formatPrice(q.close)}</Txt>
-                        <Change fraction={dayChange(q)} />
-                      </View>
+                      <>
+                        <Sparkline
+                          values={lastDays(q.history, 31, q.history[q.history.length - 1]?.date ?? '').map((h) => h.close)}
+                          label={`${symbol} over the last month`}
+                        />
+                        <View style={{ alignItems: 'flex-end', minWidth: 88 }}>
+                          <Txt numeric variant="bodyStrong">
+                            {formatPrice(q.close)}
+                          </Txt>
+                          <Change fraction={dayChange(q)} />
+                        </View>
+                      </>
                     ) : null}
                   </View>
                   {latest ? (
@@ -83,7 +93,8 @@ export default function Watchlist() {
           {asOf ? (
             <View style={{ paddingHorizontal: space.side, paddingTop: 12 }}>
               <Txt variant="small" tone="muted">
-                Prices as of {formatTime(asOf)} ET. Swipe a row left to remove it.
+                Prices as of {formatTime(asOf)} ET. Lines show the last month. Swipe a row left to
+                remove it.
               </Txt>
             </View>
           ) : null}

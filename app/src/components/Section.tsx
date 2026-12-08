@@ -8,9 +8,13 @@ import { space, useTheme } from '@/theme';
 import { Rule } from './Rule';
 import { Txt } from './Txt';
 
+// A section opens with a short heavy rule above its serif heading, the way a newspaper
+// marks a new section.
 export function SectionHeading({ children, note }: { children: string; note?: string }) {
+  const colors = useTheme();
   return (
-    <View style={{ paddingHorizontal: space.side, paddingTop: 28, paddingBottom: 8, gap: 2 }}>
+    <View style={{ paddingHorizontal: space.side, paddingTop: 32, paddingBottom: 8, gap: 2 }}>
+      <View style={{ height: 2, width: 32, backgroundColor: colors.ink, marginBottom: 10 }} />
       <Txt variant="heading" accessibilityRole="header">
         {children}
       </Txt>

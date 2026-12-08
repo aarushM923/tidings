@@ -47,3 +47,9 @@ export function lastDays<T extends { date: string }>(history: T[], days: number,
   const start = end - days * 86_400_000;
   return history.filter((h) => new Date(`${h.date}T00:00:00Z`).getTime() > start);
 }
+
+// The lead story for the Updates tab: the newest important (tier 1) event that passes
+// `isToday`. Undefined when nothing important happened today.
+export function pickLead(events: MarketEvent[], isToday: (d: Date) => boolean): MarketEvent | undefined {
+  return newestFirst(events).find((e) => e.tier === 1 && isToday(e.occurredAt));
+}

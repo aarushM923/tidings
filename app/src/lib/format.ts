@@ -82,6 +82,11 @@ export function formatDayHeading(date: Date, now: Date, tz = DEFAULT_TZ): string
   return `${p.weekday} ${p.month} ${p.day}`;
 }
 
+// The date at the top of each tab, like a newspaper: "Tuesday, December 8".
+export function formatDateline(date: Date, tz = DEFAULT_TZ): string {
+  return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(date);
+}
+
 // "Dec 1" or, in another year, "Dec 1, 2025".
 export function formatDate(date: Date, now: Date, tz = DEFAULT_TZ): string {
   const p = partsIn(date, tz);
