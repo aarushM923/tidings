@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local hosted-email backtest secrets
+.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local hosted-email github-secrets backtest secrets
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -21,6 +21,9 @@ dev: db-start  ## Start local Supabase (needs Docker running) and the Expo dev s
 
 app-env:  ## Point the app at the hosted Supabase: copy only the EXPO_PUBLIC_ lines of .env to app/.env
 	@grep '^EXPO_PUBLIC_' .env > app/.env && echo "app/.env now points at the hosted project. Restart the Expo server."
+
+github-secrets:  ## Copy the keys the scheduled jobs need from .env into GitHub Actions secrets
+	$(PY) worker/scripts/copy_github_secrets.py
 
 hosted-email:  ## Push only the sign-in email settings (6-digit code, code email) to the hosted project
 	mkdir -p supabase/hosted-email/supabase/templates

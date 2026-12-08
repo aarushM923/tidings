@@ -59,21 +59,53 @@
   a watchlist (AAPL, MSFT, NVDA), which stayed after closing the app. Phase 2 acceptance
   passed.
 
+### Phase 3: data feeds (built 2026-12-08; acceptance waits on a week of real events)
+
+- Worker clients: Finnhub (quotes, company news, earnings calendar, analyst counts; 55
+  calls a minute, retries, 10-minute news cache) and SEC EDGAR (filing lists, 8-K, 6-K and
+  Form 4 documents; 5 requests a second, every document cached on disk).
+- Events, each with numbers and source links: price moves (alert levels from SPEC 9.2,
+  one event per symbol per day updated in place), news filter (9.3), earnings results and
+  upcoming reports, 8-K with item tiers, 6-K from ADRs, insider buys and sales from Form 4,
+  monthly analyst counts.
+- LLM reasons for price moves and summaries of 8-Ks and 6-Ks, with the grounding check
+  (9.4): every cited source must exist and every number must appear in a cited source or
+  the facts given. One retry, then the plain template. Checked live on 5 real filings and
+  one real price move.
+- Jobs: `tick` (every 15 minutes, 6:00 to 22:00 New York time on weekdays), `earnings`
+  (7:00, 17:00, 20:30) and analyst counts in the Sunday `sync`. Each runs twice with no
+  duplicates (tests with fakes and against a real database). Dispatch stays off until
+  Phase 4. Schedules are on in GitHub and wait for the repository secrets.
+- New table `earnings_calendar`, pushed to the hosted database.
+- App: Updates, Watchlist, Company and Event screens read the real events, prices, earnings
+  dates, insider trades and analyst counts, and refresh each time a screen comes into view.
+- Live run on 2026-12-08 against the hosted database: prices for 5 symbols, a real
+  "Microsoft up 3.1%" event with a reason from a cited headline, 4 Form 4s read, next
+  earnings dates for AAPL, MSFT and NVDA, analyst counts for all three.
+- Tests: 203 worker unit tests (fixtures: 7 real 8-Ks from 6 companies, 2 Infosys 6-Ks, 6
+  Form 4s with purchases, sales, a 10b5-1 plan and a derivative-only filing), 12 worker
+  database tests, 3 more pgTAP checks, 6 app tests for the data conversions.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
 2. Done: pushed to github.com/aarushM923/tidings; CI is green (worker, app, Supabase, secret scan).
 3. Done: the app opens on the owner's iPhone in Expo Go (`npx expo start --go --tunnel` from `app/`).
-4. Owner decided to keep the current Supabase secret key and Anthropic key. Copy the keys
-   into GitHub Actions secrets before the scheduled jobs are turned on (Phase 3).
+4. Owner: run `make github-secrets` once. It copies DATABASE_URL, SEC_CONTACT_EMAIL,
+   FINNHUB_API_KEY and ANTHROPIC_API_KEY from `.env` into GitHub Actions secrets. Until
+   then the scheduled jobs skip with a warning.
 5. H3: toll-free number +1 855 463 4568 bought on 2026-12-08. The verification form still
    needs a website with the privacy policy and a screenshot of the text consent screen;
    both get made, then the owner submits the form. H4 (Apple and Google accounts) is next
    for the owner. Neither blocks Phase 1.
 6. Done: gate H6, the owner approved the screens on 2026-12-08 after one design pass.
-7. Done: Phase 2 hosted setup and the owner's phone sign-up. Next is Phase 3 (SPEC 13).
-8. Before the weekly schedule is turned on: copy `DATABASE_URL` and `SEC_CONTACT_EMAIL`
-   into GitHub Actions secrets.
+7. Done: Phase 2 hosted setup and the owner's phone sign-up.
+8. Phase 3 acceptance: the owner reads one week of real events on the phone (Updates and
+   Company screens) and reports anything wrong or missing. The worker's duplicate check
+   (`select dedupe_key, count(*) from events group by 1 having count(*) > 1`) must find
+   none. Then Phase 4.
+9. Optional for the owner: a free Tiingo API key in `.env` (TIINGO_API_KEY) so charts show
+   the past year right away instead of filling in day by day.
 
 ## Open questions
 
@@ -84,3 +116,5 @@
 - Push notifications cannot be tested in Expo Go; Phase 4 needs an EAS development build.
 - Data license (H7): recommended option costs about $250 to $500 a month, well above the
   SPEC 16 running cost. The owner decides before launch.
+- LLM sentences may name a headline's subject even when it is a word the app's own copy
+  avoids (for example "AI policy"). Logged in DECISIONS; the owner can overrule.
