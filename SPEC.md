@@ -1,6 +1,6 @@
 # Tidings: build specification
 
-Source: `Tidings build specification.pdf` (Dec 5, 2026). This file is a Markdown transcription; if they differ, the PDF wins.
+Source: `Tidings build specification.pdf` (Dec 5, 2026). This file is a Markdown transcription; if they differ, the PDF wins, except for sections marked "added after the PDF", where this file is the source.
 
 Dec 5, 2026 · EM
 
@@ -59,6 +59,7 @@ Claude Code stops at each gate and tells the owner exactly what to do. Everythin
 | H9. Backtest review | End of Phase 7 | Read `reports/backtest.md` and decide whether Ideas launches |
 | H10. Legal review | Before `IDEAS_ENABLED=true` | Have a securities lawyer read the Ideas tab and its disclaimers, then flip the flag |
 | H11. Launch | Phase 9 | Send the TestFlight and Play testing invites to the first users |
+| H12. Check-up legal review | Before `CHECKUP_ENABLED=true` | Have a securities lawyer read the portfolio check-up screen and its copy (section 19), then flip the flag |
 
 ## 3. Acceptance targets
 
@@ -84,8 +85,8 @@ Goals:
 
 Non-goals for v1:
 
-- No trading, no brokerage linking, no share counts or cost basis. The watchlist holds tickers only.
-- No personalized buy or sell advice of any kind (11.6).
+- No trading, no brokerage linking, no cost basis. The watchlist holds tickers only. Share counts are optional and used only by the portfolio check-up (section 19, added after the PDF).
+- No personalized buy or sell advice of any kind (11.6). The check-up in section 19 states facts about a user's own holdings and never says buy, sell or switch.
 - No intraday charts. Daily closes only.
 - No stocks listed only on non-US exchanges. US-listed Indian ADRs are in scope.
 - No social features, no paid tiers, no web app (except static privacy and terms pages).
@@ -202,6 +203,8 @@ All timestamps are stored in UTC and shown in the user's time zone (default Amer
 - `deliveries`: `id`, `user_id`, `event_id` (nullable), `bundle` (digest, weekly, merged_alert, ideas; nullable), `channel` (push, email, sms), `status` (queued, held_quiet, sent, failed, capped), `provider_id`, `queued_at`, `sent_at`, `opened_at`, `clicked_at`, `error`. Unique (`user_id`, `event_id`, `channel`) where `event_id` is not null. Rows older than 180 days are deleted.
 - `job_runs`: `job`, `started_at`, `finished_at`, `ok`, `stats` (jsonb). Used to skip work that already ran and to show health.
 
+**Check-up tables:** `holdings`, `fund_holdings`, `fund_fees` and `checkup_results`, defined in 19.4.
+
 **Ideas tables**
 
 - `fundamentals`: `cik`, `concept`, `period_start`, `period_end`, `fiscal_period` (Q1, Q2, Q3, FY), `value`, `form`, `filed_at`, `accession`. Only the concepts in 11.3.
@@ -228,6 +231,8 @@ SEC EDGAR is public data and carries most of the app. Prices and news come from 
 | Tiingo | 15-year daily adjusted prices for the backtest, fetched once | Free plan too small (500 symbols a month); Power plan for one month | $30 once (H8) |
 | FRED | 3-month Treasury bill rate (DTB3) for Sharpe ratios | 120 requests a minute | Free |
 | Wikipedia | S&P 500 constituents and GICS sectors | Parse the table, keep a fixture, refresh weekly | Free |
+| SEC N-PORT and fund prospectus XBRL | Fund holdings and expense ratios for the check-up (19.3) | Same SEC limits as EDGAR | Free, public data |
+| OpenFIGI | Matching fund holdings (CUSIP or ISIN) to tickers for the check-up (19.3) | Free with rate limits; check current terms | Free |
 
 ### 8.1 Finnhub endpoints
 
@@ -602,7 +607,8 @@ Each phase ends with tests green, lint and type checks clean, `docs/PROGRESS.md`
 
 - **Ask about my stock:** the `ask` Edge Function answers questions about one company using only its stored events, filing excerpts and fundamentals, cites its sources, allows 20 questions a day per user, and declines "should I buy or sell" questions with a short explanation and facts instead.
 - **Risk factor changes:** compare Item 1A of each new 10-K or 10-Q with the previous one at the paragraph level and summarize what was added or removed as a `risk_factors_changed` event.
-- Accept when: grounding and refusal tests pass.
+- **Portfolio check-up (section 19, added after the PDF):** optional share counts, fund holdings and fees from SEC filings, the `checkup` job and the Check-up screen, behind `CHECKUP_ENABLED`.
+- Accept when: grounding and refusal tests pass, and the check-up acceptance in 19.7 passes.
 
 **Phase 11: polish and proof**
 
@@ -658,7 +664,7 @@ The worker records LLM tokens and texts sent per day in `job_runs.stats` and ref
 
 ## 17. Security, privacy and app stores
 
-- **Data kept:** name, email, optional phone, watchlist tickers, delivery settings, consent records and app usage events. Nothing else. No share counts, no account balances, no contacts, no location.
+- **Data kept:** name, email, optional phone, watchlist tickers, delivery settings, consent records and app usage events. Optional share counts for the check-up (section 19). Nothing else. No cost basis, no account balances, no contacts, no location.
 - **Keys:** the app holds only the Supabase anon key. The service-role key, Finnhub, LLM, Resend and Twilio keys live in GitHub Actions secrets and Supabase function secrets.
 - **Logs:** never print a full email, phone number or name; mask them (`aa***@gmail.com`). The repo is public, so this matters.
 - **Pre-commit:** a secret scanner (gitleaks) locally and in CI.
@@ -710,6 +716,94 @@ Claude Code drafts short answers in `docs/INTERVIEW_NOTES.md` for:
 10. What is a Newey-West standard error, and why use one for monthly alpha?
 11. Why keep the Ideas tab identical for every user?
 12. What did the usage numbers teach you, and what would you change?
+
+## 19. Portfolio check-up (added after the PDF, 2026-12-08)
+
+The owner added this section after the PDF. For this section, this file is the source.
+
+The check-up tells a user facts about their own holdings that stay true whatever the market does next: how much of their money sits in one company or one sector, how much their funds overlap, and what their funds cost each year. It never predicts prices and never says buy, sell or switch. It is separate from the Ideas tab and never feeds it.
+
+### 19.1 What users see
+
+- **Shares you own (optional):** a number field on the Company screen and on Add stocks. Blank means watched, not owned. Adding shares to a symbol adds it to the watchlist; removing a symbol from the watchlist deletes its shares.
+- **Check-up screen:** opened from a "Check-up" link at the top of Watchlist (the tabs stay at four). It shows the total value with an "as of" time, then up to 5 findings, the biggest first. Each finding is one sentence with its numbers and a "How this is worked out" link to the methodology screen.
+- With fewer than 2 owned holdings: "Add the number of shares you own for at least 2 stocks or funds to see a check-up."
+- With no findings: "Nothing stands out in your holdings today."
+- A table of every owned fund with its yearly cost in dollars, shown whether or not it is flagged.
+- This disclaimer at the bottom: "This check-up describes your own holdings using public data. It is not advice to buy, sell or switch anything."
+- No push, email or text alerts for the check-up in v1. It is a screen the user opens.
+
+### 19.2 Checks
+
+Value of holding i is shares times the latest stored close. Weights are each value over the total:
+
+```
+v_i = shares_i * close_i
+w_i = v_i / sum_j v_j
+```
+
+(LaTeX: `w_i = \frac{v_i}{\sum_j v_j}`)
+
+Look-through exposure to company c counts shares owned directly plus what the user's funds hold, where h_{f,c} is fund f's weight in company c from its latest holdings (19.3):
+
+```
+E_c = w_c + sum_f w_f * h_{f,c}
+```
+
+(LaTeX: `E_c = w_c + \sum_f w_f \, h_{f,c}`)
+
+1. **One company:** flag when E_c is 20% or more. Example: "NVIDIA is 24% of your money: 15% from shares you own and 9% through QQQ and VOO."
+2. **One sector:** the same look-through summed by GICS sector. Flag when a sector is 40% or more, and compare with the S&P 500's weight in that sector, computed from SPY's latest holdings. Example: "Technology is 52% of your money. The S&P 500 is 33% technology."
+3. **Fund overlap:** for each pair of owned funds a and b, overlap is the sum over companies of the smaller weight. Flag at 50% or more. Example: "VOO and IVV hold 99% the same companies at the same weights."
+
+   ```
+   O_{a,b} = sum_c min(h_{a,c}, h_{b,c})
+   ```
+
+   (LaTeX: `O_{a,b} = \sum_c \min(h_{a,c}, h_{b,c})`)
+
+4. **Fund costs:** yearly cost is the holding's value times its net expense ratio. Flag a fund whose expense ratio is 0.50% or more. Example: "ARKK charges 0.75% a year, about $112 on your $15,000." Never name a cheaper fund; that would be a recommendation.
+
+Thresholds compare in Decimal, so exactly 20.00% flags. Order findings by how far past its threshold each one is.
+
+### 19.3 Data
+
+- **Fund holdings:** the latest public Form N-PORT-P for each owned fund. Map ticker to fund series with `https://www.sec.gov/files/company_tickers_mf.json`. From the holdings XML keep name, CUSIP, ISIN and percent of net assets for long equity positions; everything else (cash, bonds, derivatives) counts as "Other". These filings run 2 to 3 months behind, so the screen shows "Fund holdings as of Sep 30, 2026".
+- **Matching holdings to tickers:** CUSIP or ISIN through OpenFIGI, then exact name match against `securities`. Unmatched positions count as "Other", and the screen says what share of the user's money that is when it passes 5%.
+- **Expense ratios:** the net expense ratio from the fund's prospectus risk/return XBRL (form 485BPOS) for the share class that matches the ticker. Check the current tag name (for example `oef:ExpensesOverAssets`) before building. If none is found, show "Cost not found" and skip check 4 for that fund.
+- **Schedule:** fund holdings and fees refresh in the Sunday `sync` for every owned fund. The `checkup` job runs on trading days at 17:30, after closes are stored.
+- Everything here comes from SEC filings and stored closes, so it needs no extra data license (8.4).
+
+### 19.4 Data model
+
+- `holdings`: `user_id`, `symbol`, `shares` (numeric, greater than 0), `updated_at`. Primary key (`user_id`, `symbol`). Row-level security: a user reads and writes only their own rows. Deleted with the account.
+- `fund_holdings`: `fund_symbol`, `as_of`, `accession`, `holding_symbol` (nullable when unmatched), `holding_name`, `cusip`, `isin`, `pct` (numeric fraction). Readable by signed-in users, written by the service role.
+- `fund_fees`: `symbol`, `expense_ratio` (numeric fraction), `as_of`, `accession`, `source_url`. Readable by signed-in users, written by the service role.
+- `checkup_results`: `user_id`, `computed_at`, `total_value`, `findings` (jsonb: kind, the numbers, the sentence), `other_pct`. Row-level security: own row only.
+
+### 19.5 Rules (hard constraints)
+
+- Copy follows 12.4. Never "buy", "sell", "switch", "you should", "too much", "risky" or "diversify". Say the number and a neutral comparison only.
+- Check-up data never reaches Ideas (11.6). A test checks that the Ideas publish function cannot read `holdings` or `checkup_results`.
+- Logs never print shares or dollar values next to a user id.
+- No cost basis and no tax suggestions in v1. Tax-loss reminders are listed in `docs/IDEAS.md`.
+- `CHECKUP_ENABLED` is false until gate H12. While false, only the owner sees the screen and the share fields.
+
+### 19.6 Tests
+
+- A hand-checked example with 2 stocks and 2 funds with made-up holdings: every exposure, sector share, overlap and yearly cost matches a value worked out by hand.
+- A fund's overlap with itself is 100%; two funds with no shared companies overlap 0%.
+- Threshold edges: exactly 20.00%, 40.00%, 50.00% and 0.50% flag; one basis point less does not.
+- Unmatched fund positions count as "Other" and are not dropped.
+- N-PORT and prospectus parsing from saved fixtures for at least SPY, QQQ and one actively managed fund.
+- Row-level security: user A cannot read or change user B's `holdings` or `checkup_results`.
+- The copy scan from Phase 1 covers every check-up sentence.
+
+### 19.7 Build and acceptance
+
+Built in Phase 10, after launch.
+
+- Accept when: every test in 19.6 passes; on the owner's real holdings, the numbers for at least 2 funds match a hand calculation in a spreadsheet; screenshots of the Check-up screen in light and dark pass the 12.5 checklist; gate H12 is done before the flag turns on.
 
 ## Sources
 

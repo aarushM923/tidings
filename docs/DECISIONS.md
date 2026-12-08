@@ -150,3 +150,10 @@ this entry is what the app follows.
   instead of a blank chart.
 - The local working-rules file for the coding assistant is no longer in the repository; it
   stays on the owner's machine and is ignored by git. Older commits still contain it.
+
+## Portfolio check-up added to the spec (2026-12-08)
+
+- SPEC section 19 adds a portfolio check-up: optional share counts, look-through exposure to one company or sector, fund overlap and fund costs, built in Phase 10. Reason: the owner wants recommendations users can rely on; no model reliably predicts returns, but these facts about a user's own holdings hold whatever the market does.
+- SPEC 4 and 17 now allow optional share counts, used only by the check-up. Cost basis stays out. Reason: concentration and cost checks need amounts; cost basis is not needed and is more sensitive.
+- New gate H12: a securities lawyer reviews the check-up before `CHECKUP_ENABLED` turns on. Reason: unlike Ideas, the check-up uses a user's own holdings, so it sits closer to personalized advice.
+- The Ideas rules (11.3, 11.4, 11.6) are unchanged. Not a post-registration change.
