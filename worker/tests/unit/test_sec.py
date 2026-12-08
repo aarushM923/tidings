@@ -38,10 +38,10 @@ def read(rel: str) -> str:
 
 def test_submissions_keep_only_watched_forms() -> None:
     refs = parse_submissions(json.loads(read("submissions_AAPL.json")))
-    # Of the 40 newest Apple filings saved, 25 are Form 4 and 2 are 8-K; the rest (144s,
-    # 10-K, proxy...) are not read.
-    assert len(refs) == 27
-    assert {r.form for r in refs} == {"4", "8-K"}
+    # Of the 40 newest Apple filings saved, 25 are Form 4, 2 are 8-K and 1 is the 10-K
+    # (read for its risk factors); the rest (144s, proxy...) are not read.
+    assert len(refs) == 28
+    assert {r.form for r in refs} == {"4", "8-K", "10-K"}
     newest = refs[0]
     assert newest.accession == "0001140361-26-046868"
     assert newest.cik == "0000320193"

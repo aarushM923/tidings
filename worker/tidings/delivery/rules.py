@@ -139,6 +139,8 @@ def short_label(e: AlertEvent) -> str:
         return f"{e.symbol} insider buy"
     if e.kind == "insider_sell":
         return f"{e.symbol} insider sale"
+    if e.kind == "risk_factors_changed":
+        return f"{e.symbol} risk factors"
     return e.symbol
 
 

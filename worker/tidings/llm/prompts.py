@@ -8,6 +8,7 @@ from __future__ import annotations
 
 PRICE_WHY_V1 = "PRICE_WHY_V1"
 FILING_SUMMARY_V1 = "FILING_SUMMARY_V1"
+RISK_FACTORS_V1 = "RISK_FACTORS_V1"
 
 NO_NEWS = "No clear news explains this move yet."
 
@@ -29,6 +30,16 @@ FILING_SUMMARY_TEMPLATE = (
     " source_ids are the paragraph numbers you used."
 )
 
+# Phase 10. Not in SPEC 9.4; written in the same style as the filing summary.
+RISK_FACTORS_TEMPLATE = (
+    "Below are numbered paragraphs that changed in the risk factors section of a company's"
+    " new SEC filing, compared with its previous filing. Each starts with Added or Removed."
+    " In at most 2 sentences and 45 words, say which risks were added or removed. Use only"
+    " these paragraphs. No opinions, no predictions and no judgment of how serious a risk is."
+    " Return JSON with fields text and source_ids, where source_ids are the paragraph numbers"
+    " you used."
+)
+
 
 def numbered(sources: list[str]) -> str:
     """'[1] first\\n[2] second'. Numbers start at 1, matching source_ids."""
@@ -43,3 +54,7 @@ def price_why_prompt(name: str, symbol: str, direction: str, pct: str, headlines
 
 def filing_summary_prompt(form: str, company: str, paragraphs: list[str]) -> str:
     return f"{FILING_SUMMARY_TEMPLATE}\n\nForm {form} from {company}.\n\n{numbered(paragraphs)}"
+
+
+def risk_factors_prompt(form: str, company: str, paragraphs: list[str]) -> str:
+    return f"{RISK_FACTORS_TEMPLATE}\n\nForm {form} from {company}.\n\n{numbered(paragraphs)}"

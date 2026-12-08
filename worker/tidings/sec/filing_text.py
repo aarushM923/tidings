@@ -104,8 +104,10 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
-def html_to_paragraphs(html: str) -> list[str]:
-    """Visible text, one paragraph per block element, whitespace collapsed."""
+def html_to_paragraphs(html: str, *, drop_repeats: bool = True) -> list[str]:
+    """Visible text, one paragraph per block element, whitespace collapsed. With
+    `drop_repeats`, a short line seen before (a heading repeated from the contents) is left
+    out."""
     # 8-K files are XHTML; reading them with the HTML parser is what we want, so the
     # "looks like XML" warning is noise.
     with warnings.catch_warnings():
@@ -133,7 +135,7 @@ def html_to_paragraphs(html: str) -> list[str]:
     for line in (_clean(x) for x in soup.get_text("").split(BREAK)):
         if not line or CHECKBOX_ONLY.match(line) or NOISE_RE.match(line):
             continue
-        if len(line) < 120:
+        if drop_repeats and len(line) < 120:
             # Headings often repeat (once in the contents, once above the text).
             key = line.lower()
             if key in seen_short:

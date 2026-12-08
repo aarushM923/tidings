@@ -13,8 +13,9 @@ from typing import Any
 ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
 
 # Forms the event pipeline reads (SPEC 9.1). Amendments (8-K/A, 4/A) are left out: they
-# correct an earlier filing that already made its event.
-WATCHED_FORMS = frozenset({"8-K", "6-K", "4"})
+# correct an earlier filing that already made its event. 10-K and 10-Q are read for their
+# risk factors (Phase 10).
+WATCHED_FORMS = frozenset({"8-K", "6-K", "4", "10-K", "10-Q"})
 
 
 @dataclass(frozen=True)

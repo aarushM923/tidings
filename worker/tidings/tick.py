@@ -4,7 +4,7 @@
    quotes_daily, and the day's price_move event when the move is big enough.
 2. News for the symbols that moved, filtered (9.3), and the LLM's one-line reason (9.4).
 3. New SEC filings for watched companies: 8-K and 6-K with an LLM summary, Form 4 as
-   insider events.
+   insider events, 10-K and 10-Q compared with the previous filing's risk factors.
 4. Dispatch of tier 1 events. Off until Phase 4.
 
 Running it twice in a row changes nothing the second time: events are keyed by dedupe_key,
@@ -35,14 +35,17 @@ from tidings.events.prices import (
     price_dedupe_key,
     smallest_threshold,
 )
+from tidings.events.risk import build_risk_event, previous_filing, reported
 from tidings.llm.client import LLM
 from tidings.llm.grounding import Rules
 from tidings.llm.prompts import (
     FILING_SUMMARY_V1,
     NO_NEWS,
     PRICE_WHY_V1,
+    RISK_FACTORS_V1,
     filing_summary_prompt,
     price_why_prompt,
+    risk_factors_prompt,
 )
 from tidings.llm.summarize import summarize
 from tidings.market.base import MarketData, NewsItem
@@ -57,6 +60,7 @@ from tidings.sec.filing_text import (
     to_excerpt,
 )
 from tidings.sec.form4 import parse_form4
+from tidings.sec.risk_factors import compare, risk_paragraphs, summary_sources
 from tidings.sec.submissions import FilingRef
 from tidings.store import Store, StoredEvent, Watched
 
@@ -278,13 +282,16 @@ def _filings_step(
 ) -> None:
     assert company.cik is not None
     since = now - FILINGS_LOOKBACK
-    recent = [r for r in sec.submissions(company.cik, now) if r.filed_at >= since]
+    refs = sec.submissions(company.cik, now)
+    recent = [r for r in refs if r.filed_at >= since]
     known = store.known_filings([r.accession for r in recent])
     for ref in sorted(recent, key=lambda r: r.filed_at):  # oldest first
         if ref.accession in known:
             continue
         if ref.form == "4":
             _form4(store, sec, company, ref, now, stats)
+        elif ref.form in ("10-K", "10-Q"):
+            _risk_factors(store, sec, llm, company, ref, refs, now, stats)
         else:
             _report(store, sec, llm, company, ref, now, stats)
         stats.filings += 1
@@ -354,3 +361,41 @@ def _report(
     event = build_filing_event(ref, company.symbol, paras, summary, meta)
     stats.events[store.save_event(event)] += 1
     store.save_filing(ref, company.symbol, to_excerpt(paras) if paras else None)
+
+
+def _risk_factors(
+    store: Store,
+    sec: FilingSource,
+    llm: LLM | None,
+    company: Watched,
+    ref: FilingRef,
+    refs: list[FilingRef],
+    now: datetime,
+    stats: TickStats,
+) -> None:
+    """A 10-K or 10-Q: Item 1A against the previous filing's, and an event when it changed."""
+    new = risk_paragraphs(sec.document(ref, ref.primary_document, now))
+    previous = previous_filing(ref, refs)
+    if new and previous is not None:
+        old = risk_paragraphs(sec.document(previous, previous.primary_document, now))
+        diff = reported(ref, compare(old, new)) if old else None
+        if diff is not None and diff.changed:
+            sources = summary_sources(diff)
+            if llm is not None:
+                stats.llm_calls += 1
+            result = summarize(
+                llm,
+                risk_factors_prompt(ref.form, company.name, sources),
+                prompt_version=RISK_FACTORS_V1,
+                sources=sources,
+                facts=[],
+                rules=FILING_RULES,
+                fallback="",
+            )
+            summary = None if result.fallback else result.text
+            event = build_risk_event(ref, previous, company.symbol, diff, summary, result.meta)
+            stats.events[store.save_event(event)] += 1
+    elif not new:
+        log.info("%s %s: no risk factors section found", company.symbol, ref.form)
+    # The stored excerpt (read by the ask function) is the start of Item 1A.
+    store.save_filing(ref, company.symbol, to_excerpt(combine(new, None)) if new else None)

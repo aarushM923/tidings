@@ -295,3 +295,21 @@ open.
   missing days each month, because Supabase holds only one year of prices.
 - The app's Ideas hooks live in `src/lib/ideasHooks.ts`, not `src/state/`, so Ideas code
   cannot import the store that holds the watchlist (SPEC 11.6).
+
+## 2026-12-09: Risk factor changes (Phase 10)
+
+- Item 1A is the longest stretch between an "Item 1A" heading and the next Item heading, so
+  the line in the table of contents is never taken for the section.
+- Paragraphs are compared by their five-word phrases against the whole other section, not
+  paragraph against paragraph. A paragraph is new when fewer than half of its phrases appear
+  anywhere in the previous section. Tried first: matching paragraph pairs with difflib at
+  0.8 similarity. On Apple's and Microsoft's real filings it took 5.6 seconds a pair and
+  reported paragraphs split by a page break, or lightly edited, as added and removed.
+- A 10-K is compared with the previous 10-K and reports new and removed paragraphs. A 10-Q
+  is compared with the latest earlier 10-K or 10-Q and reports new paragraphs only: many
+  10-Qs (Apple's, for one) list only the risks that changed and refer back to earlier
+  filings for the rest, so a paragraph missing from a 10-Q has not been dropped.
+- The event is tier 2 (SPEC 9.1): it goes in the daily digest, not an instant alert.
+- The summary prompt (RISK_FACTORS_V1) is new; SPEC 9.4 has no wording for it. It follows the
+  filing summary's rules and adds "no judgment of how serious a risk is". The fallback states
+  only counts and dates.

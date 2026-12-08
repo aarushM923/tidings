@@ -91,7 +91,7 @@ class Edgar:
         return data
 
     def submissions(self, cik: str, now: datetime) -> list[FilingRef]:
-        """The company's recent 8-K, 6-K and Form 4 filings, newest first."""
+        """The company's recent 8-K, 6-K, Form 4, 10-K and 10-Q filings, newest first."""
         cik10 = cik.zfill(10)
         text = self._get(
             SUBMISSIONS_URL.format(cik=cik10),
