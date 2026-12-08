@@ -207,9 +207,11 @@ class PgStore:
         )
 
     def save_earnings(self, rows: Sequence[EarningsRow]) -> int:
-        kept = 0
-        for r in rows:
-            kept += self.conn.execute(
+        if not rows:
+            return 0
+        # One round trip for the whole batch (the calendar has hundreds of rows).
+        with self.conn.cursor() as cur:
+            cur.executemany(
                 """
                 insert into public.earnings_calendar
                   (symbol, year, quarter, report_date, hour, eps_estimate, eps_actual,
@@ -222,20 +224,23 @@ class PgStore:
                   revenue_estimate = excluded.revenue_estimate,
                   revenue_actual = excluded.revenue_actual, updated_at = now()
                 """,
-                (
-                    r.symbol,
-                    r.year,
-                    r.quarter,
-                    r.report_date,
-                    r.hour or None,  # Finnhub sends "" when the time of day is unknown
-                    r.eps_estimate,
-                    r.eps_actual,
-                    r.revenue_estimate,
-                    r.revenue_actual,
-                    r.symbol,
-                ),
-            ).rowcount
-        return kept
+                [
+                    (
+                        r.symbol,
+                        r.year,
+                        r.quarter,
+                        r.report_date,
+                        r.hour or None,  # Finnhub sends "" when the time of day is unknown
+                        r.eps_estimate,
+                        r.eps_actual,
+                        r.revenue_estimate,
+                        r.revenue_actual,
+                        r.symbol,
+                    )
+                    for r in rows
+                ],
+            )
+            return cur.rowcount  # psycopg adds up the rows of every statement in the batch
 
     def symbols_with_upcoming_earnings(self, today: date) -> set[str]:
         rows = self.conn.execute(
