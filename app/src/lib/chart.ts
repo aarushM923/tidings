@@ -42,3 +42,30 @@ export function linePath(values: number[], range: { min: number; max: number }, 
     .map((v, i) => `${i === 0 ? 'M' : 'L'}${xFor(i, values.length, box).toFixed(1)},${yFor(v, range, box).toFixed(1)}`)
     .join(' ');
 }
+
+// Round prices for the chart's price scale, like $345, $350, $355: the largest step of 1,
+// 2, 2.5 or 5 times a power of ten that still puts at least 3 labels inside the range.
+export function niceTicks(range: { min: number; max: number }): { ticks: number[]; step: number } {
+  const span = range.max - range.min;
+  if (!(span > 0)) return { ticks: [range.min], step: 1 };
+  const base = 10 ** Math.floor(Math.log10(span));
+  let ticks: number[] = [];
+  let step = base;
+  for (const m of [10, 5, 2.5, 2, 1, 0.5, 0.25, 0.2, 0.1]) {
+    step = m * base;
+    // Round to the step's decimals so tiny floating-point errors never show up in a label.
+    const decimals = Math.max(0, -Math.floor(Math.log10(step)) + 2);
+    ticks = [];
+    for (let t = Math.ceil(range.min / step) * step; t <= range.max + step * 1e-9; t += step) {
+      ticks.push(Number(t.toFixed(decimals)));
+    }
+    if (ticks.length >= 3) break;
+  }
+  return { ticks, step };
+}
+
+// A price-scale label: "$350" when the steps are whole dollars, "$12.50" when they are not.
+export function tickLabel(value: number, step: number): string {
+  const decimals = Number.isInteger(step) ? 0 : 2;
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}

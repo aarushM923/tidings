@@ -43,27 +43,36 @@ export function formatCompactMoney(n: number): string {
   return `${sign}$${abs.toFixed(0)}`;
 }
 
-// Calendar parts of an instant in a time zone, using the built-in Intl support.
+// Formatters are slow to create on a phone, so each one is made once and kept.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function fmt(tz: string, field: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${tz}|${field}`;
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', { timeZone: tz, ...options });
+    formatters.set(key, f);
+  }
+  return f;
+}
+
+const digits = (text: string) => Number(text.replace(/\D/g, ''));
+
+// Calendar parts of an instant in a time zone. Each part comes from its own plain format()
+// call. formatToParts is not used: on the phone it left the hour, minute and AM/PM blank,
+// which showed as "as of : ET".
 function partsIn(date: Date, tz: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    weekday: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).formatToParts(date);
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  // "17:05" in 24-hour time, turned into 12-hour time by hand.
+  const clock = fmt(tz, 'clock', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+  const [h24 = 0, minute = 0] = (clock.match(/\d+/g) ?? []).map(Number);
+  const hour24 = h24 % 24; // some engines print midnight as 24
   return {
-    year: Number(get('year')),
-    month: get('month'),
-    day: Number(get('day')),
-    weekday: get('weekday'),
-    hour: get('hour'),
-    minute: get('minute'),
-    dayPeriod: get('dayPeriod').toUpperCase(),
+    year: digits(fmt(tz, 'year', { year: 'numeric' }).format(date)),
+    month: fmt(tz, 'month', { month: 'short' }).format(date),
+    day: digits(fmt(tz, 'day', { day: 'numeric' }).format(date)),
+    weekday: fmt(tz, 'weekday', { weekday: 'short' }).format(date),
+    hour: String(hour24 % 12 === 0 ? 12 : hour24 % 12),
+    minute: String(minute).padStart(2, '0'),
+    dayPeriod: hour24 < 12 ? 'AM' : 'PM',
   };
 }
 

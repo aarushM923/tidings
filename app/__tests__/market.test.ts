@@ -1,5 +1,5 @@
 // Hand-checked values for the watchlist and chart calculations.
-import { guideValues, linePath, valueRange, xFor, yFor } from '../src/lib/chart';
+import { guideValues, linePath, niceTicks, tickLabel, valueRange, xFor, yFor } from '../src/lib/chart';
 import { dayChange, groupByDay, lastDays, pickLead, sortSymbols } from '../src/lib/market';
 import { stocksButtonLabel } from '../src/lib/onboarding';
 import { toE164US } from '../src/lib/validate';
@@ -90,6 +90,25 @@ describe('chart math', () => {
     const r = valueRange([[50, 50]]);
     expect(r.min).toBeCloseTo(48.7, 10);
     expect(r.max).toBeCloseTo(51.1, 10);
+  });
+
+  test('the price scale uses round prices inside the range', () => {
+    // Steps of 10 give only $350 and $360, so the next step down, 5, is used.
+    expect(niceTicks({ min: 341.2, max: 364.03 })).toEqual({ ticks: [345, 350, 355, 360], step: 5 });
+    // Steps of 5 give $100 and $105; 2.5 gives four labels.
+    expect(niceTicks({ min: 100, max: 109 })).toEqual({ ticks: [100, 102.5, 105, 107.5], step: 2.5 });
+    // A cheap stock: 0.5 and 0.25 give one or two labels, 0.2 gives three.
+    expect(niceTicks({ min: 4.1, max: 4.7 })).toEqual({ ticks: [4.2, 4.4, 4.6], step: 0.2 });
+    // A wide range keeps big round steps: $100 to $400 in steps of 100.
+    expect(niceTicks({ min: 90, max: 410 })).toEqual({ ticks: [100, 200, 300, 400], step: 100 });
+    expect(niceTicks({ min: 5, max: 5 }).ticks).toEqual([5]);
+  });
+
+  test('price scale labels keep cents only when the steps need them', () => {
+    expect(tickLabel(350, 10)).toBe('$350');
+    expect(tickLabel(1250, 50)).toBe('$1,250');
+    expect(tickLabel(102.5, 2.5)).toBe('$102.50');
+    expect(tickLabel(4.2, 0.2)).toBe('$4.20');
   });
 
   test('guides are at bottom, middle and top', () => {

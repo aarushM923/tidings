@@ -1,18 +1,20 @@
 // The Company screen's price chart (owner's design change, 2026-12-09).
 //
-// - The line and the shading under it are green when the range ended higher than it started
-//   and red when lower. The header next to it always prints the signed change too.
+// - One line, green when the range ended higher than it started and red when lower. The
+//   header above it always prints the signed change too.
+// - A price scale on the right: round prices ($340, $350 ...) with faint lines across, so
+//   the size of a move in dollars can be read off the chart (owner's request, 2026-12-09).
 // - Touch and drag across it to read the price at any point: `onScrub` reports the index
 //   under the finger, and `null` when the finger lifts.
 // - A dot marks each point where an event happened. A tap near a dot calls `onMarker`.
 // - For 1D a dashed line shows the previous close.
 import { useState } from 'react';
 import { type GestureResponderEvent, View } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { type Box, linePath, valueRange, xFor, yFor } from '@/lib/chart';
+import { type Box, linePath, niceTicks, tickLabel, valueRange, xFor, yFor } from '@/lib/chart';
 import { type ChartPoint, indexAt, type Marker } from '@/lib/chartRanges';
-import { useTheme } from '@/theme';
+import { fonts, useTheme } from '@/theme';
 
 type Props = {
   points: ChartPoint[];
@@ -27,6 +29,8 @@ type Props = {
 };
 
 const MOVE_SLOP = 6; // points the finger can move and still count as a tap
+const LABEL_SIZE = 12;
+const CHAR_WIDTH = 7; // about how wide one character of a 12-point label is
 
 export function PriceChart({
   points,
@@ -43,13 +47,15 @@ export function PriceChart({
   const [width, setWidth] = useState(0);
   const [startX, setStartX] = useState(0);
   const values = points.map((p) => p.value);
-  const box: Box = { width, height, top: 10, bottom: 6, left: 6, right: 6 };
   const range = valueRange(baseline === undefined ? [values] : [values, [baseline]]);
+  const { ticks, step } = niceTicks(range);
+  const labels = ticks.map((t) => tickLabel(t, step));
+  // The price labels sit in a column on the right, as wide as the longest one.
+  const gutter = Math.max(...labels.map((l) => l.length)) * CHAR_WIDTH + 10;
+  const box: Box = { width, height, top: 10, bottom: 6, left: 6, right: gutter };
   const stroke = tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink;
   const line = linePath(values, range, box);
   const bottom = height - box.bottom;
-  // The shaded area: the line, then down to the bottom and back to the start.
-  const area = points.length > 1 ? `${line} L${xFor(points.length - 1, points.length, box)},${bottom} L${xFor(0, points.length, box)},${bottom} Z` : '';
 
   const plotX = (e: GestureResponderEvent) => e.nativeEvent.locationX - box.left;
   const plotWidth = width - box.left - box.right;
@@ -91,7 +97,33 @@ export function PriceChart({
     >
       {width > 0 && points.length > 1 ? (
         <Svg width={width} height={height} pointerEvents="none">
-          <Path d={area} fill={stroke} fillOpacity={0.14} />
+          {ticks.map((t, i) => {
+            const y = yFor(t, range, box);
+            return (
+              <SvgText
+                key={`label-${t}`}
+                x={width - 2}
+                y={y + LABEL_SIZE / 3}
+                textAnchor="end"
+                fontSize={LABEL_SIZE}
+                fontFamily={fonts.sans}
+                fill={colors.muted}
+              >
+                {labels[i]}
+              </SvgText>
+            );
+          })}
+          {ticks.map((t) => (
+            <Line
+              key={`rule-${t}`}
+              x1={box.left}
+              x2={width - box.right + 4}
+              y1={yFor(t, range, box)}
+              y2={yFor(t, range, box)}
+              stroke={colors.rule}
+              strokeWidth={1}
+            />
+          ))}
           {baseline !== undefined ? (
             <Line
               x1={box.left}

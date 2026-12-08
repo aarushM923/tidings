@@ -8,11 +8,12 @@
 import * as Notifications from 'expo-notifications';
 import { type Href, router } from 'expo-router';
 import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
 
 import { logNotificationOpen, registerForPush, routeFor } from '@/lib/push';
 import { useStore } from '@/state/store';
 
-export function PushSetup() {
+function NativePushSetup() {
   const { auth, remote, profile } = useStore();
   const response = Notifications.useLastNotificationResponse();
   const handled = useRef<string | null>(null);
@@ -35,3 +36,6 @@ export function PushSetup() {
 
   return null;
 }
+
+// Browsers have no push here (the web build is only for previews), so it does nothing there.
+export const PushSetup = Platform.OS === 'web' ? () => null : NativePushSetup;

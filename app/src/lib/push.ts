@@ -20,7 +20,7 @@ export { routeFor } from '@/lib/pushRoute';
 export type PushResult = 'on' | 'denied' | 'unavailable';
 
 // Show notifications that arrive while the app is open, quietly (no sound or badge).
-Notifications.setNotificationHandler({
+if (Platform.OS !== 'web') Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,

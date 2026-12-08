@@ -60,6 +60,12 @@ describe('dates in New York time', () => {
   test('clock time', () => {
     expect(formatTime(new Date('2026-12-08T21:05:00Z'))).toBe('4:05 PM');
     expect(formatTime(new Date('2026-12-08T13:02:00Z'))).toBe('8:02 AM');
+    // Noon and midnight in New York (UTC-5 in December).
+    expect(formatTime(new Date('2026-12-08T17:00:00Z'))).toBe('12:00 PM');
+    expect(formatTime(new Date('2026-12-09T05:00:00Z'))).toBe('12:00 AM');
+    // Summer time (UTC-4) and another zone.
+    expect(formatTime(new Date('2026-07-01T13:30:00Z'))).toBe('9:30 AM');
+    expect(formatTime(new Date('2026-12-08T21:05:00Z'), 'Asia/Kolkata')).toBe('2:35 AM');
   });
 
   test('day headings: today, yesterday, then weekday and date', () => {
