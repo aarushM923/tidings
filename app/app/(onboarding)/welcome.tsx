@@ -14,7 +14,7 @@ import { space } from '@/theme';
 
 const SAMPLES: { symbol: string; text: string; change?: string; up?: boolean }[] = [
   { symbol: 'AAPL', text: 'Fell after cutting its iPhone forecast', change: `${MINUS}6.2%` },
-  { symbol: 'MSFT', text: 'Filed an 8-K: the CFO is stepping down' },
+  { symbol: 'MSFT', text: 'The CFO is stepping down, an 8-K says' },
   { symbol: 'NVDA', text: 'Beat the EPS estimate by 8%', change: '+3.1%', up: true },
 ];
 

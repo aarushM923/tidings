@@ -114,7 +114,7 @@ def test_analyst_trends_once_a_month() -> None:
         "analyst_events": {"new": 1, "updated": 0, "same": 0}
     }
     assert store.events["analyst_trend:AAPL:2026-12-01"].title == (
-        "Analysts: 33 buy, 13 hold, 5 sell"
+        "Analysts rate it 33 buy, 13 hold, 5 sell"
     )
     assert run_analyst_trends(store, market, NOW)["analyst_events"]["new"] == 0
     assert ("recommendations", "SPY") not in market.calls

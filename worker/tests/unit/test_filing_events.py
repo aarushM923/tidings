@@ -64,8 +64,8 @@ def test_nvda_ceo_change_is_tier_1() -> None:
         ref("0001045810-26-000090", "8-K", ("5.02", "9.01")), "NVDA", p, None, None
     )
     assert e.tier == 1
-    assert e.title == "8-K: change involving the CEO, CFO and President"
-    assert e.summary == "New 8-K filed: Item 5.02, officer or director change."  # fallback
+    assert e.title == "Change involving the CEO, CFO and President"
+    assert e.summary == "Filed an 8-K covering Item 5.02 (officer or director change)."  # fallback
     assert e.dedupe_key == "filing_8k:0001045810-26-000090"
     assert ("Filed", "Dec 7, 5:15 PM") in e.numbers
 
@@ -74,19 +74,19 @@ def test_msft_director_leaving_is_tier_2() -> None:
     p = paras("0001193125-26-448357", "d177209d8k.htm")
     e = build_filing_event(ref("x", "8-K", ("5.02",)), "MSFT", p, "Summary.", {"model": "m"})
     assert e.tier == 2
-    assert e.title == "8-K: officer or director change"
+    assert e.title == "Officer or director change"
     assert e.summary == "Summary."
     assert e.llm_meta == {"model": "m"}
 
 
 def test_results_8k_is_tier_3() -> None:
     e = build_filing_event(ref("x", "8-K", ("2.02", "9.01")), "AAPL", [], None, None)
-    assert (e.tier, e.title) == (3, "8-K: results of operations")
+    assert (e.tier, e.title) == (3, "Results of operations")
 
 
 def test_agreement_8k() -> None:
     e = build_filing_event(ref("x", "8-K", ("1.01", "2.03", "7.01")), "NVDA", [], None, None)
-    assert (e.tier, e.title) == (2, "8-K: signed a material agreement")
+    assert (e.tier, e.title) == (2, "Signed a material agreement")
 
 
 def test_6k_event() -> None:
@@ -94,9 +94,9 @@ def test_6k_event() -> None:
     e = build_filing_event(ref("acc", "6-K", (), desc), "INFY", [], None, None)
     assert e.kind == "filing_6k"
     assert e.tier == 2
-    assert e.title == "6-K: disclosure of results of operations and financial condition"
+    assert e.title == "Disclosure of results of operations and financial condition"
     generic = build_filing_event(ref("acc", "6-K", (), "6-K"), "INFY", [], None, None)
-    assert generic.title == "6-K: report to investors"
+    assert generic.title == "Report to investors"
 
 
 def test_filed_label_in_new_york_time() -> None:
@@ -174,8 +174,10 @@ def test_analyst_event_from_real_counts() -> None:
     )
     e = build_analyst_event(recs, AT)
     assert e is not None
-    assert e.title == "Analysts: 33 buy, 13 hold, 5 sell"
-    assert e.summary == "Analysts: 33 buy, 13 hold, 5 sell (last month 30, 15, 4)."
+    assert e.title == "Analysts rate it 33 buy, 13 hold, 5 sell"
+    assert e.summary == (
+        "Analysts rate it 33 buy, 13 hold, 5 sell, against 30 buy, 15 hold, 4 sell last month."
+    )
     assert e.dedupe_key == "analyst_trend:AAPL:2026-12-01"
     assert e.tier == 3
 

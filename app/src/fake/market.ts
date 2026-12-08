@@ -130,7 +130,7 @@ export const events: MarketEvent[] = [
     kind: 'filing_8k',
     tier: 2,
     occurredAt: new Date('2026-12-08T13:02:00Z'),
-    title: '8-K: lowered its holiday-quarter iPhone forecast',
+    title: 'Lowered its holiday-quarter iPhone forecast',
     summary:
       'Apple said holiday-quarter iPhone sales will be about 5% lower than it expected in October, citing weaker demand in China.',
     sources: [sec('0000320193')],
@@ -178,7 +178,7 @@ export const events: MarketEvent[] = [
     kind: 'filing_6k',
     tier: 2,
     occurredAt: new Date('2026-12-07T12:40:00Z'),
-    title: '6-K: share buyback completed',
+    title: 'Share buyback completed',
     summary: 'Infosys said it finished the share buyback it announced in September, buying back 1.2% of its shares.',
     sources: [sec('0001067491')],
     numbers: [
@@ -257,8 +257,8 @@ export const events: MarketEvent[] = [
     kind: 'analyst_trend',
     tier: 3,
     occurredAt: new Date('2026-12-01T13:00:00Z'),
-    title: 'Analysts: 52 buy, 5 hold, 0 sell',
-    summary: 'Analysts: 52 buy, 5 hold, 0 sell (last month 50, 6, 1).',
+    title: 'Analysts rate it 52 buy, 5 hold, 0 sell',
+    summary: 'Analysts rate it 52 buy, 5 hold, 0 sell, against 50 buy, 6 hold, 1 sell last month.',
     sources: [news('Finnhub recommendation trends')],
     numbers: [
       { label: 'This month', value: '52 buy, 5 hold, 0 sell' },

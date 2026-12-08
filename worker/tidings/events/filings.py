@@ -2,7 +2,7 @@
 
 The tier and title come from the filing's items (tiers.py). The summary comes from the LLM
 (llm/summarize.py); when the LLM fails twice, the fallback below is used instead, for example
-"New 8-K filed: Item 5.02, officer or director change."
+"Filed an 8-K covering Item 5.02 (officer or director change)."
 """
 
 from __future__ import annotations
@@ -57,6 +57,11 @@ def _label(item: str) -> str:
     return ITEM_LABELS.get(item, "other")
 
 
+def _cap(text: str) -> str:
+    """First letter upper case, so a label can start a title."""
+    return text[:1].upper() + text[1:]
+
+
 def _sentence_case(text: str) -> str:
     text = " ".join(text.split())
     return text[:1].upper() + text[1:].lower() if text.isupper() else text
@@ -69,23 +74,27 @@ def describe_8k(ref: FilingRef, paras: list[str]) -> tuple[int, str, str]:
     tier = filing_tier(items, officer_text)
     lead = lead_item(items, officer_text)
     if lead is None:
-        return 3, "8-K: exhibits only", "New 8-K filed with exhibits only."
+        return 3, "Filed exhibits to an earlier report", "Filed an 8-K with exhibits only."
+    # Titles name what happened; the form name stays in the summary and the sources, so
+    # rows don't start with "8-K:".
     if lead == OFFICER_CHANGE and tier == 1:
         roles = top_roles_named(officer_text)
-        title = f"8-K: change involving the {join_words(roles)}"
+        title = f"Change involving the {join_words(roles)}"
+    elif _label(lead) == "other":
+        title = "New 8-K filing"
     else:
-        title = f"8-K: {_label(lead)}"
-    listed = ", ".join(f"Item {i}, {_label(i)}" for i in items)
-    return tier, title, f"New 8-K filed: {listed}."
+        title = _cap(_label(lead))
+    listed = join_words([f"Item {i} ({_label(i)})" for i in items])
+    return tier, title, f"Filed an 8-K covering {listed}."
 
 
 def describe_6k(ref: FilingRef) -> tuple[int, str, str]:
     """(tier, title, fallback summary) for a 6-K. Always tier 2."""
     desc = ref.description.strip()
     if desc.upper() in GENERIC_6K:
-        return 2, "6-K: report to investors", "New 6-K report filed."
+        return 2, "Report to investors", "Filed a 6-K report to investors."
     text = _sentence_case(desc)
-    return 2, f"6-K: {text[:1].lower() + text[1:]}", f"New 6-K filed: {text}."
+    return 2, _cap(text), f'Filed a 6-K report titled "{text}".'
 
 
 def build_filing_event(

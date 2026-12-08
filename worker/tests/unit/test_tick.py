@@ -207,7 +207,7 @@ def test_bad_llm_answers_fall_back_to_the_template() -> None:
     run_tick(store, market, sec, llm, NOW)
     assert store.events["price_move:NVDA:2026-12-08"].summary == "NVDA is down 6.0% today."
     assert store.events["filing_8k:0001045810-26-000090"].summary == (
-        "New 8-K filed: Item 5.02, officer or director change."
+        "Filed an 8-K covering Item 5.02 (officer or director change)."
     )
 
 
