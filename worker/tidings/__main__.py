@@ -266,6 +266,38 @@ def _run_weekly(args: argparse.Namespace) -> int:
     return _run_bundle("weekly", args)
 
 
+def _run_metrics(args: argparse.Namespace) -> int:
+    """Monday 8:00: write reports/metrics.md (SPEC 9.5). In GitHub Actions the report also
+    goes on the run's summary page, since the runner's copy of the repo is thrown away."""
+    import os
+    from pathlib import Path
+
+    from tidings import db, metrics
+    from tidings.clock import METRICS_SLOTS, MONDAY, utc_now
+
+    now = utc_now()
+    with db.connect(get_settings().require("database_url")) as conn:
+        if not _due(conn, "metrics", METRICS_SLOTS, MONDAY, now, args.force):
+            return 0
+        report: list[str] = []
+
+        def work() -> dict[str, Any]:
+            m = metrics.compute(metrics.load(conn), now)
+            report.append(metrics.render(m))
+            return {"signups": m.signups, "weekly_active": m.weekly_active}
+
+        stats = db.run_job(conn, "metrics", now, work)
+    out = Path(__file__).resolve().parents[2] / "reports" / "metrics.md"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(report[0])
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as f:
+            f.write(report[0])
+    log.info("metrics written to %s: %s", out, stats)
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
@@ -274,6 +306,7 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "backfill": _run_backfill,
     "digest": _run_digest,
     "weekly": _run_weekly,
+    "metrics": _run_metrics,
 }
 
 

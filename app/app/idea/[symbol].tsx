@@ -1,5 +1,7 @@
 // Idea detail (SPEC 11.5, 12.2): the evidence card and the disclaimer. Every line comes
 // from stored numbers; the two-sentence summary is checked against them (Phase 8).
+import { logEvent } from '@/lib/analytics';
+import { useEffect } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -16,6 +18,7 @@ import { space } from '@/theme';
 
 export default function IdeaDetail() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
+  useEffect(() => logEvent('view_idea', { symbol }), [symbol]);
   const idea = ideas.find((i) => i.symbol === symbol);
   if (!idea) {
     return (

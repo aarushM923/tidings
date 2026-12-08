@@ -77,3 +77,6 @@ class Message:
     html: str | None = None  # email only
     unsubscribe_url: str | None = None  # email only, for the one-click header
     alerts: tuple[Alert, ...] = ()
+    # The deliveries rows' message_id. Push carries it so the app can log which message was
+    # opened, for the push open rate (SPEC 13, Phase 6).
+    message_id: str | None = None

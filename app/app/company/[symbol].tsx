@@ -6,8 +6,9 @@
 // and tapping it shows that event under the chart. Below: what happened (event cards), next
 // earnings and analysts side by side, insider activity, and "Remove from watchlist".
 // Everything is read from Supabase each time the screen comes into view.
+import { logEvent } from '@/lib/analytics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { AnalystBar, buyShare } from '@/components/AnalystBar';
@@ -49,6 +50,7 @@ function toneOf(fraction: number): CardTone {
 
 export default function Company() {
   const { symbol = '' } = useLocalSearchParams<{ symbol: string }>();
+  useEffect(() => logEvent('view_company', { symbol }), [symbol]);
   const { watchlist, add, remove, nameFor } = useStore();
   const now = useNow();
   const { data, loading, failed } = useCompany(symbol);

@@ -1,8 +1,7 @@
 # Saturday 9:00 weekly summary, Sunday 3:00 sync, Monday 8:00 metrics (New York time).
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
-# is due (worker/tidings/clock.py). Switched on in Phase 3 for the Sunday sync; weekly and
-# metrics print that they are not built yet until their phases.
+# is due (worker/tidings/clock.py). The metrics report appears on the run's summary page.
 name: weekly
 
 on:
@@ -63,4 +62,4 @@ jobs:
       - if: env.DATABASE_URL != ''
         run: python -m tidings sync ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''
-        run: python -m tidings metrics
+        run: python -m tidings metrics ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}

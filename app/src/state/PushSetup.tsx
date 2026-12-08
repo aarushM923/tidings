@@ -23,9 +23,13 @@ function NativePushSetup() {
     const id = response.notification.request.identifier;
     if (handled.current === id) return; // the same tap is reported again on re-render
     handled.current = id;
-    const url = response.notification.request.content.data?.url;
+    const data = response.notification.request.content.data ?? {};
+    const url = data.url;
+    const message = data.message;
     router.push(routeFor(url) as Href);
-    logNotificationOpen(typeof url === 'string' ? url : '').catch(() => undefined);
+    logNotificationOpen(typeof url === 'string' ? url : '', typeof message === 'string' ? message : undefined).catch(
+      () => undefined,
+    );
   }, [response, auth]);
 
   useEffect(() => {

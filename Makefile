@@ -4,7 +4,7 @@
 PY := worker/.venv/bin/python
 SUPABASE := npx supabase
 
-.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local hosted-email github-secrets backtest secrets
+.PHONY: help setup dev web web-sample screenshots db-start db-stop test test-worker test-app test-db lint tick sync-local app-env app-env-local hosted-email github-secrets backtest secrets metrics
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -71,6 +71,9 @@ backfill-prices:  ## Fill a year of daily closes for watched stocks in the hoste
 
 sync-local:  ## Fill the local database with every US-listed stock and ETF (SEC + S&P 500 lists)
 	cd worker && DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres .venv/bin/python -m tidings sync --force
+
+metrics:  ## Write reports/metrics.md from the hosted database (needs DATABASE_URL in .env)
+	cd worker && .venv/bin/python -m tidings metrics --force
 
 backtest:  ## Run the Ideas backtest
 	cd worker && .venv/bin/python -m tidings backtest

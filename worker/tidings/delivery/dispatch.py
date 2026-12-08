@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 from tidings.clock import to_ny
@@ -177,7 +178,9 @@ def _carry_out(
     held_alerts = [a for a in p.alerts if (a.event.id, a.level) in held_ids]
     message = alert_message(channel, tuple(held_alerts + claimed), r.user_id, links)
     try:
-        result = senders.for_user(channel, r.user_id).send(r, message)
+        result = senders.for_user(channel, r.user_id).send(
+            r, replace(message, message_id=message_id)
+        )
     except Exception as exc:  # a bug in a sender must not stop everyone else's alerts
         log.exception("%s to %s failed", channel, who(r.user_id))
         store.update(row_ids, "failed", message_id=message_id, error=type(exc).__name__)

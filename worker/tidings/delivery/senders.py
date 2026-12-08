@@ -104,7 +104,7 @@ class ExpoPush:
                 "to": t,
                 "title": message.title,
                 "body": message.body,
-                "data": {"url": message.url},
+                "data": {"url": message.url, "message": message.message_id},
                 "sound": "default",
             }
             for t in tokens

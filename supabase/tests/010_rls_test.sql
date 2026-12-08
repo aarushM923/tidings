@@ -11,7 +11,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
 insert into public.securities (symbol, name, short_name, in_sp500) values
   ('AAPL', 'Apple Inc.', 'Apple', true),
   ('AAP', 'Advance Auto Parts', 'Advance Auto Parts', false),
-  ('MSFT', 'Microsoft Corp', 'Microsoft', true);
+  ('MSFT', 'Microsoft Corp', 'Microsoft', true)
+-- Another local test may have left AAPL behind; the rollback at the end undoes this.
+on conflict (symbol) do update set name = excluded.name, short_name = excluded.short_name,
+  in_sp500 = excluded.in_sp500;
 
 -- Rows for B, written as the database owner (like the worker would).
 insert into public.watchlist_items (user_id, symbol) values ('00000000-0000-0000-0000-00000000000b', 'MSFT');

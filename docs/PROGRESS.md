@@ -132,6 +132,18 @@
 - Tests: every keyword, the Twilio signature (hand-computed), the consent wording matching
   the app word for word, the monthly budget.
 
+### Phase 6: analytics (built 2026-12-09; numbers fill in once people use the app)
+
+- App: logs app_open (at most once per half hour), view_company, view_event, view_idea and
+  notification_open into `app_events`. Pushes carry their message id, so each open is
+  matched to the push that was sent.
+- Email opens and clicks come from Resend's webhook (`deliveries.opened_at`, `clicked_at`);
+  unsubscribe links now leave a record in `consents`.
+- `python -m tidings metrics` (Mondays 8:00, or `make metrics`) writes `reports/metrics.md`:
+  signups, weekly active users, 4-week retention by signup week, push open rate, email open
+  and click rates, unsubscribe rate. In GitHub Actions the report shows on the run's page.
+- Tests: every metric on a made-up set counted by hand, plus a database run of the loader.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.

@@ -71,6 +71,8 @@ def test_a_tier_1_event_is_pushed_once_and_never_again() -> None:
     assert console.sent[0][1].title == "MSFT change involving the CFO"
     assert console.sent[0][1].body == "The CFO is stepping down."
     assert console.sent[0][1].url == "tidings://event/f-MSFT-1"
+    # The message carries the id stored on its deliveries row, so an open can be matched.
+    assert console.sent[0][1].message_id == store.rows[0]["message_id"] is not None
     assert run_dispatch(store, senders, Links(), NOON) == {}  # second run sends nothing
     assert len(console.sent) == 1
 

@@ -47,6 +47,17 @@ Deno.serve(async (req) => {
     console.error(`unsubscribe failed for user ${userId}: ${error.message}`);
     return text('Something went wrong. Turn emails off in the app under Settings.', 500);
   }
+  // Kept for the unsubscribe rate in reports/metrics.md. A failure here is only logged: the
+  // person is unsubscribed either way.
+  const { error: recordError } = await admin.from('consents').insert({
+    user_id: userId,
+    kind: 'email',
+    granted: false,
+    text_version: `unsubscribe-${kind}`,
+    text_shown: `Unsubscribe from ${KIND_WORDS[kind]}`,
+    source: 'unsubscribe_link',
+  });
+  if (recordError) console.error(`unsubscribe: could not record it for user ${userId}`);
   console.log(`unsubscribe: user ${userId} turned off ${kind}`);
   return text(
     `You will no longer get ${KIND_WORDS[kind]} from Tidings. ` +

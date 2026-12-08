@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { PushSetup } from '@/state/PushSetup';
+import { UsageLog } from '@/state/UsageLog';
 import { StoreProvider } from '@/state/store';
 import { fonts, useTheme } from '@/theme';
 
@@ -28,6 +29,7 @@ export default function RootLayout() {
   return (
     <StoreProvider>
       <PushSetup />
+      <UsageLog />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.paper },

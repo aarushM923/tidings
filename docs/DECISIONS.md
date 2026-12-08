@@ -227,3 +227,17 @@ this entry is what the app follows.
 - The monthly text budget counts 2 cents a text (the price plus carrier fees with a margin),
   so $50 is 2,500 texts. Past it, texts are capped for everyone until the 1st of next month
   (New York time) and the dispatch job logs an error the owner sees in GitHub.
+
+## Phase 6: analytics (2026-12-09)
+
+- "Active" counts any logged app event or an email link click. Email clicks come from the
+  `deliveries.clicked_at` that Resend's webhook fills, so the `email_click` app event is not
+  needed (the click opens a browser first, and the app cannot tell where it came from).
+- app_open is logged at most once per half hour per phone. Reason: weekly active users only
+  needs one a week, and this keeps the table small.
+- Rates use the last 28 days and count messages, not rows: a merged push or one sent to two
+  phones counts once.
+- The scheduled metrics run shows the report on the GitHub Actions run page rather than
+  committing it. Reason: every commit in the repo is authored by the owner, so a bot must
+  not commit. The owner runs `make metrics` and commits `reports/metrics.md` when the
+  numbers are needed (for the resume lines in SPEC 3).

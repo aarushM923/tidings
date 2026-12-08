@@ -117,7 +117,10 @@ def test_expo_send_parses_tickets_and_gone_devices() -> None:
     assert result.tickets == (("t-a", "ExponentPushToken[a]"),)
     assert result.invalid_tokens == ("ExponentPushToken[b]",)
     body = seen[0]
-    assert isinstance(body, list) and body[0]["data"] == {"url": "tidings://event/e1"}
+    assert isinstance(body, list) and body[0]["data"] == {
+        "url": "tidings://event/e1",
+        "message": None,
+    }
 
 
 def test_expo_all_failed() -> None:

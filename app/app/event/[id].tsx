@@ -1,6 +1,8 @@
 // Event (SPEC 12.2): the full text, the numbers behind it, every source link, and the
 // company's recent events below. Opened from lists and from notifications
 // (tidings://event/<id>).
+import { logEvent } from '@/lib/analytics';
+import { useEffect } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, View } from 'react-native';
 
@@ -18,6 +20,7 @@ import { space } from '@/theme';
 
 export default function EventScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
+  useEffect(() => logEvent('view_event', { id }), [id]);
   const { nameFor } = useStore();
   const now = useNow();
   const { data, loading, failed } = useEvent(id);

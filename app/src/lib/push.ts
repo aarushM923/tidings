@@ -67,9 +67,13 @@ export async function registerForPush(ask: boolean): Promise<PushResult> {
 
 // Logs that a notification was opened (SPEC 7, app_events). Failures are ignored: a missing
 // log line must never stop the screen from opening.
-export async function logNotificationOpen(url: string): Promise<void> {
+// `message` is the deliveries row's message_id, which the worker puts in every push, so the
+// metrics job can work out which sent pushes were opened.
+export async function logNotificationOpen(url: string, message?: string): Promise<void> {
   if (!backendConfigured) return;
-  await supabase().from('app_events').insert({ name: 'notification_open', props: { url } });
+  const props: Record<string, string> = { url };
+  if (message) props.message = message;
+  await supabase().from('app_events').insert({ name: 'notification_open', props });
 }
 
 // Turning notifications on from a screen that has just explained them. Returns the value the

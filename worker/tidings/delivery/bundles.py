@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Protocol
@@ -265,7 +265,9 @@ def _send_bundle(
     if claimed[0] is None:
         return "already"
     try:
-        result = senders.for_user(channel, r.user_id).send(r, message)
+        result = senders.for_user(channel, r.user_id).send(
+            r, replace(message, message_id=message_id)
+        )
     except Exception as exc:  # one bad send must not stop everyone else's
         log.exception("%s %s to %s failed", bundle, channel, who(r.user_id))
         store.update([claimed[0]], "failed", error=type(exc).__name__)
