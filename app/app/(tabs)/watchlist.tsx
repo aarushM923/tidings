@@ -1,0 +1,94 @@
+// Watchlist (SPEC 12.2): full-width rows with ticker, name, last price and day change,
+// and one line with the latest event and its age. Sort by biggest move or A to Z.
+// Swipe a row left to remove it.
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Change } from '@/components/Change';
+import { Rule } from '@/components/Rule';
+import { Screen } from '@/components/Screen';
+import { Row } from '@/components/Section';
+import { Segmented } from '@/components/Segmented';
+import { SwipeRow } from '@/components/SwipeRow';
+import { Txt } from '@/components/Txt';
+import { events, FAKE_NOW, quotes, securityFor } from '@/fake/market';
+import { formatAge, formatPrice, formatTime } from '@/lib/format';
+import { dayChange, latestFor, type SortMode, sortSymbols } from '@/lib/market';
+import { useStore } from '@/state/store';
+import { space } from '@/theme';
+
+const SORTS = [
+  { value: 'move', label: 'Biggest move' },
+  { value: 'az', label: 'A to Z' },
+] as const;
+
+export default function Watchlist() {
+  const { watchlist, remove } = useStore();
+  const [sort, setSort] = useState<SortMode>('move');
+  const symbols = sortSymbols(watchlist, quotes, sort);
+  const asOf = quotes.SPY?.asOf;
+
+  return (
+    <Screen
+      title="Watchlist"
+      right={<Button kind="link" label="Add" onPress={() => router.push('/add')} />}
+    >
+      {symbols.length === 0 ? (
+        <View style={{ paddingHorizontal: space.side, paddingTop: 24, gap: 20 }}>
+          <Txt>Add the stocks you own or follow. We&apos;ll tell you when something important happens.</Txt>
+          <Button label="Add stocks" onPress={() => router.push('/add')} />
+        </View>
+      ) : (
+        <>
+          <Segmented options={SORTS} value={sort} onChange={setSort} accessibilityLabel="Sort" />
+          <Rule />
+          {symbols.map((symbol) => {
+            const q = quotes[symbol];
+            const name = securityFor(symbol)?.name ?? symbol;
+            const latest = latestFor(symbol, events);
+            return (
+              <SwipeRow key={symbol} label={symbol} onRemove={() => remove(symbol)}>
+                <Row
+                  onPress={() => router.push({ pathname: '/company/[symbol]', params: { symbol } })}
+                  accessibilityLabel={`${symbol}, ${name}`}
+                >
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Txt variant="bodyStrong">{symbol}</Txt>
+                      <Txt variant="secondary" tone="muted" numberOfLines={1}>
+                        {name}
+                      </Txt>
+                    </View>
+                    {q ? (
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Txt numeric>{formatPrice(q.close)}</Txt>
+                        <Change fraction={dayChange(q)} />
+                      </View>
+                    ) : null}
+                  </View>
+                  {latest ? (
+                    <Txt variant="secondary" numberOfLines={1} style={{ marginTop: 6 }}>
+                      {latest.title}
+                      <Txt variant="secondary" tone="muted">
+                        {` · ${formatAge(latest.occurredAt, FAKE_NOW)}`}
+                      </Txt>
+                    </Txt>
+                  ) : null}
+                </Row>
+              </SwipeRow>
+            );
+          })}
+          {asOf ? (
+            <View style={{ paddingHorizontal: space.side, paddingTop: 12 }}>
+              <Txt variant="small" tone="muted">
+                Prices as of {formatTime(asOf)} ET. Swipe a row left to remove it.
+              </Txt>
+            </View>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}

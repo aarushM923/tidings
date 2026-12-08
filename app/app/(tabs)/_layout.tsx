@@ -1,0 +1,38 @@
+// The four main tabs (SPEC 12.2). Icons are Phosphor, regular weight, and appear only here.
+import { Tabs } from 'expo-router';
+import { Gear, Lightbulb, ListBullets, Newspaper } from 'phosphor-react-native';
+
+import { fonts, useTheme } from '@/theme';
+
+export default function TabsLayout() {
+  const colors = useTheme();
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.ink,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: { backgroundColor: colors.paper, borderTopColor: colors.rule, borderTopWidth: 1 },
+        tabBarLabelStyle: { fontFamily: fonts.sansMedium, fontSize: 12 },
+        sceneStyle: { backgroundColor: colors.paper },
+      }}
+    >
+      <Tabs.Screen
+        name="watchlist"
+        options={{ title: 'Watchlist', tabBarIcon: ({ focused, size }) => <ListBullets color={focused ? colors.ink : colors.muted} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="updates"
+        options={{ title: 'Updates', tabBarIcon: ({ focused, size }) => <Newspaper color={focused ? colors.ink : colors.muted} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="ideas"
+        options={{ title: 'Ideas', tabBarIcon: ({ focused, size }) => <Lightbulb color={focused ? colors.ink : colors.muted} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: 'Settings', tabBarIcon: ({ focused, size }) => <Gear color={focused ? colors.ink : colors.muted} size={size} /> }}
+      />
+    </Tabs>
+  );
+}
