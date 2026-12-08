@@ -12,6 +12,7 @@ import { Txt } from '@/components/Txt';
 import { TEXTS_AVAILABLE } from '@/config';
 import { FAKE_NOW } from '@/fake/market';
 import { formatDateline } from '@/lib/format';
+import { DENIED_MESSAGE, turnOnPush } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
 import type { Reach, Sensitivity } from '@/types';
@@ -79,7 +80,17 @@ export default function Settings() {
         label="Notifications on this phone"
         note="At most 4 a day."
         value={profile.pushOn}
-        onChange={(pushOn) => update({ pushOn })}
+        onChange={(pushOn) => {
+          if (!pushOn) {
+            update({ pushOn });
+            return;
+          }
+          // Turning on asks the phone for permission (the note above says what to expect).
+          void turnOnPush().then(({ on, denied }) => {
+            update({ pushOn: on });
+            if (denied) Alert.alert('Notifications are off', DENIED_MESSAGE);
+          });
+        }}
       />
       <SwitchRow
         label="Instant emails"

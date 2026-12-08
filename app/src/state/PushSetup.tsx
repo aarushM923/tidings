@@ -1,0 +1,37 @@
+// Runs once inside the app's state provider. Renders nothing.
+//
+// - When a notification is tapped (also when it launched the app), opens the screen it
+//   points to and logs notification_open. It waits until sign-in has finished, so the
+//   screen opens on top of the Watchlist rather than before the app knows who you are.
+// - Each time a signed-in user with notifications on opens the app, saves this phone's
+//   token again (tokens can change). This never shows the permission prompt.
+import * as Notifications from 'expo-notifications';
+import { type Href, router } from 'expo-router';
+import { useEffect, useRef } from 'react';
+
+import { logNotificationOpen, registerForPush, routeFor } from '@/lib/push';
+import { useStore } from '@/state/store';
+
+export function PushSetup() {
+  const { auth, remote, profile } = useStore();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!response || auth !== 'signedIn') return;
+    const id = response.notification.request.identifier;
+    if (handled.current === id) return; // the same tap is reported again on re-render
+    handled.current = id;
+    const url = response.notification.request.content.data?.url;
+    router.push(routeFor(url) as Href);
+    logNotificationOpen(typeof url === 'string' ? url : '').catch(() => undefined);
+  }, [response, auth]);
+
+  useEffect(() => {
+    if (auth === 'signedIn' && remote && profile.pushOn) {
+      registerForPush(false).catch(() => undefined);
+    }
+  }, [auth, remote, profile.pushOn]);
+
+  return null;
+}

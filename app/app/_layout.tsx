@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
+import { PushSetup } from '@/state/PushSetup';
 import { StoreProvider } from '@/state/store';
 import { fonts, useTheme } from '@/theme';
 
@@ -26,6 +27,7 @@ export default function RootLayout() {
 
   return (
     <StoreProvider>
+      <PushSetup />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.paper },

@@ -1,34 +1,46 @@
 // Onboarding step 5: explain what a push looks like before the system asks (SPEC 10.5,
-// 12.1). The permission prompt itself is wired in Phase 4; for now both choices continue.
-// Finishing lands on the Watchlist (step "Done").
+// 12.1). "Turn on notifications" shows the phone's permission prompt and saves this phone
+// for pushes; "Not now" skips it. Finishing lands on the Watchlist (step "Done").
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Step } from '@/components/Step';
 import { Txt } from '@/components/Txt';
 import { TEXTS_AVAILABLE } from '@/config';
+import { DENIED_MESSAGE, turnOnPush } from '@/lib/push';
 import { useStore } from '@/state/store';
 import { space, useTheme } from '@/theme';
 
-// Title: ticker, direction, size and where the price ended up.
-// Body: the reason with its source, so the user can judge it without opening the app.
+// The same shape as real pushes (worker/tidings/delivery/messages.py): the title says
+// what happened, the body gives the reason from the news or the filing.
 const SAMPLES = [
   {
-    title: 'AAPL down 6.2% to $345.87',
-    body: 'Likely cause: Apple cut its holiday iPhone sales forecast in an SEC filing this morning.',
+    title: 'AAPL down 6.2%',
+    body: 'Apple cut its holiday iPhone sales forecast in an SEC filing this morning.',
   },
   {
-    title: 'MSFT: CFO is stepping down',
-    body: 'From an 8-K filed today. The deputy CFO becomes interim CFO on Feb 1.',
+    title: 'MSFT change involving the CFO',
+    body: 'The CFO is stepping down. The deputy CFO becomes interim CFO on Feb 1.',
   },
 ];
 
 export default function Notifications() {
   const colors = useTheme();
   const { update } = useStore();
-  const finish = (pushOn: boolean) => {
-    update({ pushOn });
+  const [busy, setBusy] = useState(false);
+  const finish = async (wantPush: boolean) => {
+    if (!wantPush) {
+      update({ pushOn: false });
+      router.replace('/watchlist');
+      return;
+    }
+    setBusy(true);
+    const { on, denied } = await turnOnPush();
+    setBusy(false);
+    update({ pushOn: on });
+    if (denied) Alert.alert('Notifications are off', DENIED_MESSAGE);
     router.replace('/watchlist');
   };
   return (
@@ -38,8 +50,8 @@ export default function Notifications() {
       intro={"At most 4 a day, and none between 9\u00a0PM and 7\u00a0AM. Most days you get one or none."}
       footer={
         <View style={{ gap: 4 }}>
-          <Button label="Turn on notifications" onPress={() => finish(true)} />
-          <Button kind="link" label="Not now" style={{ alignSelf: 'center' }} onPress={() => finish(false)} />
+          <Button label="Turn on notifications" disabled={busy} onPress={() => void finish(true)} />
+          <Button kind="link" label="Not now" style={{ alignSelf: 'center' }} onPress={() => void finish(false)} />
         </View>
       }
     >
