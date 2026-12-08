@@ -6,7 +6,8 @@
 4. Record the run in job_runs.
 
 With a market data provider it also writes analyst trends, and with an SEC client the
-yearly SEC numbers of watched companies (tidings/fundamentals.py).
+yearly SEC numbers of watched companies (tidings/fundamentals.py) and the holdings and
+fees of funds people own, for the check-up (tidings/funds/refresh.py).
 
 All steps run in one transaction: if any step fails, nothing is written except the failed
 job_runs row, so a half-downloaded list can never wipe the table.
@@ -28,6 +29,7 @@ from tidings import db
 from tidings.config import DATA_DIR
 from tidings.earnings_job import run_analyst_trends
 from tidings.fundamentals import FactsSource, sync_fundamentals
+from tidings.funds.refresh import FundSource, TickerLookup, refresh_funds
 from tidings.http import cached_get_text
 from tidings.market.base import MarketData
 from tidings.sec.edgar import Edgar
@@ -117,10 +119,12 @@ def run_sync(
     now: datetime,
     market: MarketData | None = None,
     facts: FactsSource | None = None,
+    funds: FundSource | None = None,
+    figi: TickerLookup | None = None,
 ) -> dict[str, Any]:
     """Run the job as one transaction, logged in job_runs. With a market data provider, it
     also writes the month's analyst trend events for watched stocks; with an SEC client, the
-    yearly SEC numbers of watched companies."""
+    yearly SEC numbers of watched companies; with `funds`, the check-up's fund data."""
 
     def work() -> dict[str, Any]:
         stats = sync_steps(conn, sources, now)
@@ -128,6 +132,8 @@ def run_sync(
             stats |= run_analyst_trends(PgStore(conn), market, now)
         if facts is not None:
             stats |= sync_fundamentals(conn, facts, PgStore(conn).watched(), now)
+        if funds is not None:
+            stats |= refresh_funds(conn, funds, figi, now)
         return stats
 
     stats = db.run_job(conn, "sync", now, work)

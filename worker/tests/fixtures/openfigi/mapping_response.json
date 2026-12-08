@@ -1,0 +1,69 @@
+[
+  {
+    "data": [
+      {
+        "figi": "BBG000B9XRY4",
+        "name": "APPLE INC",
+        "ticker": "AAPL",
+        "exchCode": "US",
+        "compositeFIGI": "BBG000B9XRY4",
+        "securityType": "Common Stock",
+        "marketSector": "Equity",
+        "shareClassFIGI": "BBG001S5N8V8",
+        "securityType2": "Common Stock",
+        "securityDescription": "AAPL"
+      }
+    ]
+  },
+  {
+    "data": [
+      {
+        "figi": "BBG000B9XRY4",
+        "name": "APPLE INC",
+        "ticker": "AAPL",
+        "exchCode": "US",
+        "compositeFIGI": "BBG000B9XRY4",
+        "securityType": "Common Stock",
+        "marketSector": "Equity",
+        "shareClassFIGI": "BBG001S5N8V8",
+        "securityType2": "Common Stock",
+        "securityDescription": "AAPL"
+      }
+    ]
+  },
+  {
+    "data": [
+      {
+        "figi": "BBG000C1HQ43",
+        "name": "KRATOS DEFENSE & SECURITY",
+        "ticker": "KTOS",
+        "exchCode": "US",
+        "compositeFIGI": "BBG000C1HQ43",
+        "securityType": "Common Stock",
+        "marketSector": "Equity",
+        "shareClassFIGI": "BBG001SD5VL1",
+        "securityType2": "Common Stock",
+        "securityDescription": "KTOS"
+      }
+    ]
+  },
+  {
+    "data": [
+      {
+        "figi": "BBG000BVPV84",
+        "name": "AMAZON.COM INC",
+        "ticker": "AMZN",
+        "exchCode": "US",
+        "compositeFIGI": "BBG000BVPV84",
+        "securityType": "Common Stock",
+        "marketSector": "Equity",
+        "shareClassFIGI": "BBG001S5PQL7",
+        "securityType2": "Common Stock",
+        "securityDescription": "AMZN"
+      }
+    ]
+  },
+  {
+    "error": "Invalid idValue format."
+  }
+]

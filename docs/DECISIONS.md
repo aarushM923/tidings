@@ -335,3 +335,33 @@ open.
 - 20 questions a user per New York day, counted in `ask_log`. The question text is never
   stored or logged.
 - The prompt version is ASK_V1. Same model as the worker (`claude-haiku-5-5`, or LLM_MODEL).
+
+## 2026-12-09: The portfolio check-up (Phase 10, SPEC 19)
+
+- Hidden behind `CHECKUP_ENABLED = false` (app) and `settings.checkup_enabled` (database)
+  until gate H12. While off, the database refuses shares from anyone not in
+  `settings.checkup_preview_users`, and the app shows no share fields or Check-up link to
+  them. Sample mode shows it in development builds only, for review.
+- Entering shares adds the stock to the watchlist; removing it from the watchlist deletes
+  the shares. Both are database triggers, so the app cannot get them out of step.
+- Thresholds as SPEC 19.2: one company 20%, one sector 40%, fund overlap 50%, expense ratio
+  0.50%. Findings are ordered by how far past the line they are, (value - line) / line, and
+  at most 5 show. Numbers are rounded with the largest-remainder method, so the parts of a
+  sentence add up to its total.
+- Added a table SPEC 19.4 does not list: `fund_other`, the part of each fund that is not
+  common stock Tidings can match (cash, bonds, derivatives, shorts). Without it the check-up
+  could not say how much of the money it could not see into. A fund that borrows to hold
+  more than 100% in stock is stored with 0, not a negative number.
+- Fund positions get tickers in three steps: CUSIPs matched in earlier filings, then OpenFIGI
+  (free, no key: 25 requests a minute, 10 ids each; the client stays at 20), then an exact
+  company-name match against securities, ignoring legal words like Inc and Corp. A name
+  shared by two securities is never matched. Anything left counts as Other.
+- Holdings come from the newest NPORT-P (not amendments). Fees come from the newest 485BPOS
+  with XBRL, the prospectus in force; the net ratio wins over the gross one when a fund has a
+  waiver. Unit trusts such as SPY tag no fees in XBRL, so their cost shows "Cost not found".
+  The S&P 500 sector weights come from SPY's matched positions.
+- The check-up job runs on trading days at 17:30 New York time after the closes, and the fund
+  data refresh is part of the Sunday sync. Logs carry only counts and fund tickers. Nothing
+  under `tidings/ideas` or the app's Ideas code reads holdings or check-up results; tests
+  check both.
+

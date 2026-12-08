@@ -55,6 +55,8 @@ def _run_sync(args: argparse.Namespace) -> int:
 
     from tidings import db
     from tidings.clock import SUNDAY, SYNC_SLOTS, utc_now
+    from tidings.funds.figi import OpenFigi
+    from tidings.funds.figi import make_client as make_figi_client
     from tidings.sec.edgar import Edgar, make_client
     from tidings.sync import WIKI_USER_AGENT, LiveSources, run_sync
 
@@ -65,6 +67,7 @@ def _run_sync(args: argparse.Namespace) -> int:
     with (
         make_client(contact) as sec_http,
         httpx.Client(headers={"User-Agent": WIKI_USER_AGENT}, timeout=30.0) as wiki_http,
+        make_figi_client() as figi_http,
         db.connect(database_url) as conn,
     ):
         if not _due(conn, "sync", SYNC_SLOTS, SUNDAY, now, args.force):
@@ -72,7 +75,16 @@ def _run_sync(args: argparse.Namespace) -> int:
         # Analyst trends need Finnhub; without a key the securities refresh still runs.
         market = _market() if settings.finnhub_api_key else None
         edgar = Edgar(sec_http)
-        run_sync(conn, LiveSources(edgar, wiki_http), now, market, facts=edgar)
+        # The check-up's fund data: SEC filings, and OpenFIGI to turn CUSIPs into tickers.
+        run_sync(
+            conn,
+            LiveSources(edgar, wiki_http),
+            now,
+            market,
+            facts=edgar,
+            funds=edgar,
+            figi=OpenFigi(figi_http),
+        )
     return 0
 
 

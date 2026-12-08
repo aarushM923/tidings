@@ -184,6 +184,21 @@
 - The job needs the price history on disk from `make backtest`, so until gate H8 it runs on
   the owner's Mac: `python -m tidings ideas --dry-run`.
 
+### Phase 10: risk factors, ask, portfolio check-up (built 2026-12-09)
+
+- Risk factors: when a watched company files a 10-K or 10-Q, `tick` compares its Item 1A
+  with the earlier filing and makes a tier 2 event such as "Risk factors changed: 24 new
+  paragraphs, 2 removed" (`worker/tidings/sec/risk_factors.py`, `events/risk.py`).
+- Ask: "Ask a question about AAPL" on the Company screen calls the `ask` Edge Function, which
+  answers only from stored facts, cites them, passes the grounding check, declines advice
+  questions and allows 20 questions a day. Every LLM call, worker or ask, now counts against
+  one $20 monthly cap in `llm_usage`.
+- Check-up: optional "shares you own" on the Company and Add stocks screens, a Check-up
+  screen opened from the top of Watchlist, and "How the check-up works". The worker's
+  `checkup` job works it out after each trading day's close; the Sunday sync stores the
+  holdings and fees of owned funds and SPY from SEC filings. Hidden until gate H12; preview
+  users see it first.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -221,8 +236,12 @@
 15. Owner, after H8: put your own user id in `settings.ideas_preview_users` (Claude Code can
     do it), then run `cd worker && .venv/bin/python -m tidings ideas --dry-run` and look at
     the Ideas preview in the app. Only you see it.
-16. Owner: allow pushing the two new database migrations (usage metrics and Ideas
-    publishing) to the hosted database, and deploying the changed Edge Functions.
+16. Owner: allow pushing the new database migrations (usage metrics, Ideas publishing, ask
+    and the LLM ledger, check-up) to the hosted database, and deploying the changed and new
+    Edge Functions (open, unsubscribe, resend-webhook, verify-phone, twilio-inbound, ask).
+17. Owner, to try the check-up before gate H12: Claude Code puts your user id in
+    `settings.checkup_preview_users`, then enter shares on a few Company screens.
+18. Owner, gate H12: a securities lawyer reads the Check-up screen and its copy (SPEC 19).
 
 ## Open questions
 

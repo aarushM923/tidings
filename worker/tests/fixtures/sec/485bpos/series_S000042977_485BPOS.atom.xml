@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+  <feed xmlns="http://www.w3.org/2005/Atom">
+    <author>
+      <email>webmaster@sec.gov</email>
+      <name>Webmaster</name>
+    </author>
+    <company-info>
+      <addresses>
+        <address type="mailing">
+          <city>NEW YORK</city>
+          <state>NY</state>
+          <street1>155 WEST 19TH STREET, FIFTH FLOOR</street1>
+          <zip>10011</zip>
+        </address>
+        <address type="business">
+          <city>NEW YORK</city>
+          <phone>212.426.7040</phone>
+          <state>NY</state>
+          <street1>155 WEST 19TH STREET, FIFTH FLOOR</street1>
+          <zip>10011</zip>
+        </address>
+      </addresses>
+      <cik>0001579982</cik>
+      <cik-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=0001579982&amp;owner=include&amp;count=10</cik-href>
+      <conformed-name>ARK ETF Trust</conformed-name>
+      <fiscal-year-end>0831</fiscal-year-end>
+      <state-location>NY</state-location>
+      <state-location-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;State=NY&amp;owner=include&amp;count=10</state-location-href>
+      <state-of-incorporation>DE</state-of-incorporation>
+    </company-info>
+    <entry>
+      <category label="form type" scheme="https://www.sec.gov/" term="485BPOS" />
+      <content type="text/xml">
+        <accession-number>0001213900-26-123611</accession-number>
+        <act>33</act>
+        <file-number>333-191019</file-number>
+        <file-number-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;filenum=333-191019&amp;owner=include&amp;count=10</file-number-href>
+        <filing-date>2026-11-24</filing-date>
+        <filing-href>https://www.sec.gov/Archives/edgar/data/1579982/000121390026123611/0001213900-26-123611-index.htm</filing-href>
+        <filing-type>485BPOS</filing-type>
+        <film-number>261590428</film-number>
+        <form-name>Post-effective amendment [Rule 485(b)]</form-name>
+        <size>21 MB</size>
+        <xbrl_href>https://www.sec.gov/cgi-bin/viewer?action=view&amp;amp;cik=1579982&amp;amp;accession_number=0001213900-26-123611&amp;amp;xbrl_type=r</xbrl_href>
+      </content>
+      <id>urn:tag:sec.gov,2008:accession-number=0001213900-26-123611</id>
+      <link href="https://www.sec.gov/Archives/edgar/data/1579982/000121390026123611/0001213900-26-123611-index.htm" rel="alternate" type="text/html" />
+      <summary type="html">&amp;lt;b&amp;gt;Filed:&amp;lt;/b&amp;gt; 2026-11-24 &amp;lt;b&amp;gt;AccNo:&amp;lt;/b&amp;gt; 0001213900-26-123611  &amp;lt;b&amp;gt;Size:&amp;lt;/b&amp;gt; 21 MB</summary>
+      <title>485BPOS  - Post-effective amendment [Rule 485(b)]</title>
+      <updated>2026-11-24T15:07:27-05:00</updated>
+    </entry>
+    <entry>
+      <category label="form type" scheme="https://www.sec.gov/" term="485BPOS" />
+      <content type="text/xml">
+        <accession-number>0001213900-26-123611</accession-number>
+        <act>40</act>
+        <file-number>811-22883</file-number>
+        <file-number-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;filenum=811-22883&amp;owner=include&amp;count=10</file-number-href>
+        <filing-date>2026-11-24</filing-date>
+        <filing-href>https://www.sec.gov/Archives/edgar/data/1579982/000121390026123611/0001213900-26-123611-index.htm</filing-href>
+        <filing-type>485BPOS</filing-type>
+        <film-number>261590429</film-number>
+        <form-name>Post-effective amendment [Rule 485(b)]</form-name>
+        <size>21 MB</size>
+        <xbrl_href>https://www.sec.gov/cgi-bin/viewer?action=view&amp;amp;cik=1579982&amp;amp;accession_number=0001213900-26-123611&amp;amp;xbrl_type=r</xbrl_href>
+      </content>
+      <id>urn:tag:sec.gov,2008:accession-number=0001213900-26-123611</id>
+      <link href="https://www.sec.gov/Archives/edgar/data/1579982/000121390026123611/0001213900-26-123611-index.htm" rel="alternate" type="text/html" />
+      <summary type="html">&amp;lt;b&amp;gt;Filed:&amp;lt;/b&amp;gt; 2026-11-24 &amp;lt;b&amp;gt;AccNo:&amp;lt;/b&amp;gt; 0001213900-26-123611  &amp;lt;b&amp;gt;Size:&amp;lt;/b&amp;gt; 21 MB</summary>
+      <title>485BPOS  - Post-effective amendment [Rule 485(b)]</title>
+      <updated>2026-11-24T15:07:27-05:00</updated>
+    </entry>
+    <entry>
+      <category label="form type" scheme="https://www.sec.gov/" term="485BPOS" />
+      <content type="text/xml">
+        <accession-number>0001213900-25-115285</accession-number>
+        <act>40</act>
+        <file-number>811-22883</file-number>
+        <file-number-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;filenum=811-22883&amp;owner=include&amp;count=10</file-number-href>
+        <filing-date>2025-11-26</filing-date>
+        <filing-href>https://www.sec.gov/Archives/edgar/data/1579982/000121390025115285/0001213900-25-115285-index.htm</filing-href>
+        <filing-type>485BPOS</filing-type>
+        <film-number>251527394</film-number>
+        <form-name>Post-effective amendment [Rule 485(b)]</form-name>
+        <size>14 MB</size>
+        <xbrl_href>https://www.sec.gov/cgi-bin/viewer?action=view&amp;amp;cik=1579982&amp;amp;accession_number=0001213900-25-115285&amp;amp;xbrl_type=r</xbrl_href>
+      </content>
+      <id>urn:tag:sec.gov,2008:accession-number=0001213900-25-115285</id>
+      <link href="https://www.sec.gov/Archives/edgar/data/1579982/000121390025115285/0001213900-25-115285-index.htm" rel="alternate" type="text/html" />
+      <summary type="html">&amp;lt;b&amp;gt;Filed:&amp;lt;/b&amp;gt; 2025-11-26 &amp;lt;b&amp;gt;AccNo:&amp;lt;/b&amp;gt; 0001213900-25-115285  &amp;lt;b&amp;gt;Size:&amp;lt;/b&amp;gt; 14 MB</summary>
+      <title>485BPOS  - Post-effective amendment [Rule 485(b)]</title>
+      <updated>2025-11-26T12:56:01-05:00</updated>
+    </entry>
+    <entry>
+      <category label="form type" scheme="https://www.sec.gov/" term="485BPOS" />
+      <content type="text/xml">
+        <accession-number>0001213900-25-115285</accession-number>
+        <act>33</act>
+        <file-number>333-191019</file-number>
+        <file-number-href>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;filenum=333-191019&amp;owner=include&amp;count=10</file-number-href>
+        <filing-date>2025-11-26</filing-date>
+        <filing-href>https://www.sec.gov/Archives/edgar/data/1579982/000121390025115285/0001213900-25-115285-index.htm</filing-href>
+        <filing-type>485BPOS</filing-type>
+        <film-number>251527393</film-number>
+        <form-name>Post-effective amendment [Rule 485(b)]</form-name>
+        <size>14 MB</size>
+        <xbrl_href>https://www.sec.gov/cgi-bin/viewer?action=view&amp;amp;cik=1579982&amp;amp;accession_number=0001213900-25-115285&amp;amp;xbrl_type=r</xbrl_href>
+      </content>
+      <id>urn:tag:sec.gov,2008:accession-number=0001213900-25-115285</id>
+      <link href="https://www.sec.gov/Archives/edgar/data/1579982/000121390025115285/0001213900-25-115285-index.htm" rel="alternate" type="text/html" />
+      <summary type="html">&amp;lt;b&amp;gt;Filed:&amp;lt;/b&amp;gt; 2025-11-26 &amp;lt;b&amp;gt;AccNo:&amp;lt;/b&amp;gt; 0001213900-25-115285  &amp;lt;b&amp;gt;Size:&amp;lt;/b&amp;gt; 14 MB</summary>
+      <title>485BPOS  - Post-effective amendment [Rule 485(b)]</title>
+      <updated>2025-11-26T12:56:01-05:00</updated>
+    </entry>
+    <id>https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=0001579982</id>
+    <link href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=S000042977&amp;type=485BPOS&amp;owner=include&amp;start=0&amp;count=10" rel="alternate" type="text/html" />
+    <link href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=S000042977&amp;type=485BPOS&amp;owner=include&amp;start=0&amp;count=10&amp;output=atom" rel="self" type="application/atom+xml" />
+    <link href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=S000042977&amp;scd=filings&amp;type=485BPOS%25&amp;datea=&amp;dateb=&amp;owner=include&amp;count=10&amp;output=atom&amp;start=10" rel="next" type="application/atom+xml" />
+    <title>ARK ETF Trust (0001579982)</title>
+    <updated>2026-12-08T18:29:48-05:00</updated>
+</feed>
