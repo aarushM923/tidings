@@ -298,6 +298,54 @@ def _run_metrics(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_backtest(args: argparse.Namespace) -> int:
+    """Fetch what is missing (unless --offline), run the backtest, write reports/backtest.md.
+    Run by hand (make backtest), not on a schedule. See tidings/ideas/job.py."""
+    import httpx
+
+    from tidings import db
+    from tidings.clock import utc_now
+    from tidings.ideas import data, job
+    from tidings.sec.edgar import Edgar
+    from tidings.sec.edgar import make_client as sec_client
+
+    settings = get_settings()
+    now = utc_now()
+    directory = data.BACKTEST_DIR
+    universe_file = directory / "universe.csv"
+    if not universe_file.exists():
+        with db.connect(settings.require("database_url")) as conn:
+            rows = conn.execute(
+                "select symbol, cik, sector from public.securities where in_sp500 and active"
+            ).fetchall()
+        data.save_universe(data.model_universe(rows), universe_file)
+    members = data.read_universe(universe_file)
+    log.info("universe: %d stocks", len(members))
+
+    dtb3_file = directory / "dtb3.csv"
+    if not args.offline:
+        from tidings.market.tiingo import Tiingo
+        from tidings.market.tiingo import make_client as tiingo_client
+
+        tiingo = Tiingo(tiingo_client(settings.require("tiingo_api_key")))
+        symbols = [data.BENCHMARK, *(m.symbol for m in members)]
+        fetched = data.fetch_prices(tiingo, symbols, directory, now.date())
+        log.info("prices: fetched %d new symbols", fetched)
+        with httpx.Client(timeout=30.0) as http:
+            data.fetch_dtb3(http, dtb3_file)
+    with sec_client(settings.require("sec_contact_email")) as sec_http:
+        facts = data.load_facts(Edgar(sec_http), members, now)
+    inputs = job.build_inputs(members, directory, facts, dtb3_file.read_text())
+    outcome = job.run_all(inputs)
+    path = job.write_reports(outcome)
+    log.info("wrote %s", path)
+    if settings.database_url:
+        with db.connect(settings.database_url) as conn:
+            job.save_run(conn, outcome, now)
+            conn.commit()
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
@@ -307,6 +355,7 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "digest": _run_digest,
     "weekly": _run_weekly,
     "metrics": _run_metrics,
+    "backtest": _run_backtest,
 }
 
 
@@ -316,6 +365,8 @@ def build_parser() -> argparse.ArgumentParser:
     for name, (what, _phase) in JOBS.items():
         p = sub.add_parser(name, help=what)
         p.add_argument("--force", action="store_true", help="run now even if the job is not due")
+        if name == "backtest":
+            p.add_argument("--offline", action="store_true", help="use only data already on disk")
         p.set_defaults(run=BUILT.get(name, _not_built(name)))
     return parser
 

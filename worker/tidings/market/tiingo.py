@@ -64,6 +64,27 @@ def parse_daily(data: list[dict[str, Any]]) -> list[DailyClose]:
     return sorted(out, key=lambda r: r.day)
 
 
+@dataclass(frozen=True)
+class DailyBar:
+    """One day for the backtest: the raw close (for market cap) and the adjusted close
+    (for returns: splits and dividends folded in)."""
+
+    day: date
+    close: float
+    adj_close: float
+
+
+def parse_bars(data: list[dict[str, Any]]) -> list[DailyBar]:
+    out = []
+    for row in data:
+        close, adj, when = row.get("close"), row.get("adjClose"), row.get("date")
+        if close is None or adj is None or not when:
+            continue
+        if float(close) > 0 and float(adj) > 0:
+            out.append(DailyBar(date.fromisoformat(str(when)[:10]), float(close), float(adj)))
+    return sorted(out, key=lambda r: r.day)
+
+
 class Tiingo:
     """The live history source."""
 
@@ -88,3 +109,14 @@ class Tiingo:
         )
         response = get_with_retry(self._client, str(url), sleep=self._sleep)
         return parse_daily(response.json())
+
+    def daily_bars(self, symbol: str, start: date, end: date) -> list[DailyBar]:
+        """Raw and adjusted closes, for the Ideas backtest (one call per symbol)."""
+        self._limiter.wait()
+        self.calls += 1
+        url = httpx.URL(
+            f"/tiingo/daily/{tiingo_ticker(symbol)}/prices",
+            params={"startDate": start.isoformat(), "endDate": end.isoformat()},
+        )
+        response = get_with_retry(self._client, str(url), sleep=self._sleep)
+        return parse_bars(response.json())

@@ -144,6 +144,23 @@
   and click rates, unsubscribe rate. In GitHub Actions the report shows on the run's page.
 - Tests: every metric on a made-up set counted by hand, plus a database run of the loader.
 
+### Phase 7: Ideas model and backtest (code built 2026-12-09; the real run waits on gate H8)
+
+- `worker/tidings/ideas/`: point-in-time SEC fundamentals with Q4 derived from the year
+  (`xbrl.py`), the three factors, winsorizing, z-scores and the composite (`factors.py`),
+  top 10 with at most 2 per sector and 10 basis points a side (`portfolio.py`), every
+  statistic in SPEC 11.4 with OLS and Newey-West written by hand (`stats.py`), the monthly
+  loop with the design and holdout split and both robustness checks (`backtest.py`), and
+  `reports/backtest.md` with a chart and an honest first line (`report.py`).
+- `python -m tidings backtest` (or `make backtest`) fetches what is missing and resumes
+  where it stopped; `--offline` uses only files on disk.
+- Checked on real SEC data: Apple's fiscal 2015 gross profit ($93.6B) and net income
+  ($53.4B) come out right. Energy companies report no cost of revenue, so under the
+  pre-registered rule they get no quality score; the report says how many were scored.
+- Tests: every SPEC 11.4 test (point in time, Q4, a 5-stock winsorize and z-score by hand,
+  sector cap, a made-up market where quality decides returns, statsmodels cross-check),
+  plus the command end to end on made-up files.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -172,6 +189,12 @@
 12. Owner, gate H3 (after approval): the steps "When Twilio approves" in `docs/GATES.md`.
     Then Phase 5 acceptance: a real alert text reaches the owner, STOP turns texts off and
     START turns them back on.
+
+13. Owner, gate H8: choose how to get 15 years of prices. Either one month of Tiingo Power
+    ($30), which fetches everything in minutes, or the free Tiingo plan, which allows about
+    45 stocks an hour, so about 9 hours spread over one day (the command resumes on its
+    own). Then `make backtest` writes `reports/backtest.md`.
+14. Owner, gate H9: read `reports/backtest.md` and decide whether Ideas launches.
 
 ## Open questions
 

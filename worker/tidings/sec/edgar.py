@@ -28,6 +28,10 @@ TICKERS_EXCHANGE_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
 SEC_CACHE_DIR = DATA_DIR / "cache" / "sec"
 
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik}.json"
+COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+# Company facts change only when the company files; a month-old copy is fine for the model,
+# which reruns monthly and only uses facts filed before each month-end.
+COMPANYFACTS_MAX_AGE = timedelta(days=20)
 
 # The ticker list changes a little every day; a day-old copy is fine for a weekly job.
 TICKER_LIST_MAX_AGE = timedelta(hours=20)
@@ -96,6 +100,18 @@ class Edgar:
             now,
         )
         return parse_submissions(json.loads(text))
+
+    def companyfacts(self, cik: str, now: datetime) -> dict[str, Any]:
+        """Every XBRL number the company has reported (SPEC 8.2), for the Ideas model."""
+        cik10 = cik.zfill(10)
+        text = self._get(
+            COMPANYFACTS_URL.format(cik=cik10),
+            self._cache_dir / "companyfacts" / f"CIK{cik10}.json",
+            COMPANYFACTS_MAX_AGE,
+            now,
+        )
+        data: dict[str, Any] = json.loads(text)
+        return data
 
     def filing_index(self, ref: FilingRef, now: datetime) -> list[FilingDoc]:
         """The documents inside one filing (the form and its attachments)."""

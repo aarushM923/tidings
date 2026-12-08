@@ -241,3 +241,37 @@ this entry is what the app follows.
   committing it. Reason: every commit in the repo is authored by the owner, so a bot must
   not commit. The owner runs `make metrics` and commits `reports/metrics.md` when the
   numbers are needed (for the resume lines in SPEC 3).
+
+## Phase 7: Ideas model and backtest (2026-12-09)
+
+These are readings of the pre-registered rules (SPEC 11.3, 11.4), all made before any price
+or backtest result was seen. None changes a rule; each fills in a detail the rules leave
+open.
+
+- Revenue: `Revenues`, and its ASC 606 name `RevenueFromContractWithCustomerExcludingAssessedTax`
+  for the same number, since most companies switched names in 2018. Cost of revenue:
+  `CostOfRevenue`, then `CostOfGoodsAndServicesSold`, as the spec lists.
+- A restated number (a later filing reporting the same period) replaces the earlier one from
+  its own filing date on.
+- A quarter is a period of 75 to 105 days, a fiscal year 340 to 390 days (52 and 53-week
+  years). Q4 is derived only when exactly three quarters of that year are known. The last 4
+  quarters must be consecutive (75 to 105 days apart), or TTM is missing.
+- "More than 15 months old" is measured from the period end: 457 days.
+- Shares outstanding: `dei:EntityCommonStockSharesOutstanding`, the latest known at t.
+  Market cap uses the raw close at t (not split-adjusted), which matches the share count.
+- Momentum uses adjusted closes at month-ends: the price at t minus 1 month over the price at
+  t minus 12 months, minus 1.
+- Z-scores use the sample standard deviation (n - 1).
+- Top-20 robustness check: 20 stocks at 2 per sector is impossible with 9 sectors, so it uses
+  at most 4 per sector, the same share of the portfolio as 2 of 10.
+- Trading cost: 0.1% times the sum of absolute weight changes, taken from the money invested
+  at each rebalance. Starting from cash costs 0.1%. Weights drift with returns during the
+  month, so even unchanged holdings trade a little to get back to equal weight.
+- Turnover in the report is one-way (half the sum of absolute weight changes), times 12.
+- Risk-free: the DTB3 rate known at each month-end divided by 12, earned over the next month.
+- A pick with no price at the next month-end (a merger) is dropped for that month and the
+  rest are reweighted equally.
+- Monthly returns run from January 2012 (the first portfolio forms at the end of December
+  2011), so prices start in January 2010 for the first 12-month momentum.
+- 15 years of prices live in Parquet files under `worker/data/backtest/` (gitignored), not in
+  Postgres, to stay inside Supabase's free storage (SPEC 7).
