@@ -379,3 +379,21 @@ open.
   (store, build number counted by EAS). The app declares no non-exempt encryption, so Apple
   does not ask about export rules on each upload.
 
+## 2026-12-09: Morning briefing tab (the owner's request)
+
+- New Briefing tab, second after Watchlist. At 9:00 New York time on trading days the
+  `briefing` job writes each person's briefing and stores it in `briefings`; the tab shows the
+  latest one. A stored briefing, written by the worker, means the tab and the notification
+  always say the same thing, and the numbers are tested in one place.
+- Contents: every event for their stocks stored since 16:00 on the previous trading day
+  (price moves left out, since they happened in yesterday's session), earnings today and in
+  the next 7 days, each stock's last close and day change (biggest move first), and SPY and
+  QQQ. No LLM: every line is a stored summary or a stored number.
+- One notification, "Your morning briefing", with the headline as its text. On by default
+  with a switch in Settings, skipped when 9:00 falls in the person's quiet hours, and not
+  counted against the 4-a-day alert cap. No email: the 7:00 digest already covers email.
+- Briefings are deleted after 30 days by the Sunday sync.
+- Known gap: on half days (the day before Christmas, for example) the market closes at
+  13:00, but the briefing still counts from 16:00, so events between 13:00 and 16:00 that day
+  are only in Updates.
+

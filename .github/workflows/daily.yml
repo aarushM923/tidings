@@ -1,4 +1,4 @@
-# Earnings calendar at 7:00, 17:00 and 20:30, and the daily digest at 7:00, New York time on weekdays. Also the 17:30 scoreboard on trading days.
+# Earnings calendar at 7:00, 17:00 and 20:30, the daily digest at 7:00 and the morning briefing at 9:00, New York time on weekdays. Also the 17:30 scoreboard on trading days.
 # GitHub cron runs in UTC and can start several minutes late. The windows below are wide on
 # purpose: the worker checks New York time and the NYSE calendar itself and exits if nothing
 # is due (worker/tidings/clock.py). Switched on in Phase 3 for earnings; digest runs from
@@ -11,6 +11,8 @@ on:
   schedule:
     # Half-hourly wake-ups around each New York slot in both EST and EDT.
     - cron: "0,30 11-12,21-22 * * 1-5"
+    # The 9:00 morning briefing: 13:00-14:30 UTC covers 9:00 New York in EST and EDT.
+    - cron: "0,30 13-14 * * 1-5"
     - cron: "30 0-1 * * 2-6"
 
 permissions:
@@ -61,6 +63,8 @@ jobs:
       # A manual run from the Actions tab runs even outside the job's time slot.
       - if: env.DATABASE_URL != ''
         run: python -m tidings earnings ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - if: env.DATABASE_URL != ''
+        run: python -m tidings briefing ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''
         run: python -m tidings digest ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
       - if: env.DATABASE_URL != ''

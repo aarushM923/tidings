@@ -33,6 +33,7 @@ JOBS: dict[str, tuple[str, int]] = {
     "ideas": ("score and publish the monthly ideas", 8),
     "scoreboard": ("update pick returns", 8),
     "checkup": ("work out each user's portfolio check-up after the close", 10),
+    "briefing": ("write each user's morning briefing and send the 9:00 notification", 10),
     "backtest": ("run the Ideas backtest and write reports/backtest.md", 7),
     "metrics": ("write reports/metrics.md", 6),
     "backfill": ("fill a year of daily closes for watched stocks (needs TIINGO_API_KEY)", 3),
@@ -483,6 +484,35 @@ def _run_checkup(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_briefing(args: argparse.Namespace) -> int:
+    """Trading days 9:00: each user's morning briefing, saved for the Briefing tab, and one
+    notification that it is ready (tidings/briefing.py)."""
+    import httpx
+
+    from tidings import db
+    from tidings.briefing import run_briefing
+    from tidings.clock import BRIEFING_SLOTS, WEEKDAYS, is_trading_day, to_ny, utc_now
+    from tidings.delivery.senders import make_senders
+    from tidings.delivery.store import PgDeliveryStore
+
+    now = utc_now()
+    with db.connect(get_settings().require("database_url")) as conn:
+        if not args.force and not is_trading_day(to_ny(now).date()):
+            log.info("briefing: not a trading day")
+            return 0
+        if not _due(conn, "briefing", BRIEFING_SLOTS, WEEKDAYS, now, args.force):
+            return 0
+        with httpx.Client(timeout=30.0) as http:
+            senders = make_senders(get_settings(), http)
+            store = PgDeliveryStore(conn)
+            stats = db.run_job(
+                conn, "briefing", now,
+                lambda: run_briefing(store, senders, _links(), now, commit=conn.commit),
+            )  # fmt: skip
+    log.info("briefing finished: %s", stats)
+    return 0
+
+
 # Jobs that are built. The rest print which phase builds them.
 BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "sync": _run_sync,
@@ -490,6 +520,7 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "earnings": _run_earnings,
     "backfill": _run_backfill,
     "digest": _run_digest,
+    "briefing": _run_briefing,
     "weekly": _run_weekly,
     "metrics": _run_metrics,
     "backtest": _run_backtest,

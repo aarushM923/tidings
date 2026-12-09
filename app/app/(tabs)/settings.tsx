@@ -126,6 +126,12 @@ export default function Settings() {
         value={profile.weeklyOn}
         onChange={(weeklyOn) => update({ weeklyOn })}
       />
+      <SwitchRow
+        label="Morning briefing notification"
+        note="Trading days at 9:00 AM. The briefing is always in the Briefing tab."
+        value={profile.briefingOn}
+        onChange={(briefingOn) => update({ briefingOn })}
+      />
 
       <SectionHeading>About</SectionHeading>
       <View style={{ paddingHorizontal: space.side }}>

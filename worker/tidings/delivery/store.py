@@ -14,8 +14,9 @@ from decimal import Decimal
 from typing import Any, Protocol
 
 import psycopg
+from psycopg.types.json import Jsonb
 
-from tidings.delivery.model import Alert, AlertEvent, Channel, Recipient, Status
+from tidings.delivery.model import Alert, AlertEvent, Channel, EarningsDate, Recipient, Status
 
 
 @dataclass(frozen=True)
@@ -139,7 +140,8 @@ class PgDeliveryStore:
               p.phone,
               array(select t.token from public.push_tokens t
                     where t.user_id = p.id and t.invalid_at is null order by t.created_at),
-              array(select w.symbol from public.watchlist_items w where w.user_id = p.id)
+              array(select w.symbol from public.watchlist_items w where w.user_id = p.id),
+              p.briefing_on
             from public.profiles p order by p.created_at
             """
         ).fetchall()
@@ -160,6 +162,7 @@ class PgDeliveryStore:
                 phone=r[12],
                 push_tokens=tuple(r[13]),
                 symbols=frozenset(r[14]),
+                briefing_on=r[15],
             )
             for r in rows
         ]
@@ -230,6 +233,8 @@ class PgDeliveryStore:
             select count(distinct coalesce(message_id::text, id::text)) from public.deliveries
             where user_id = %s and channel = %s and status = 'sent'
               and sent_at >= %s and sent_at < %s
+              -- The 9:00 briefing notification does not use up an alert.
+              and bundle is distinct from 'briefing'
             """,
             (user_id, channel, start, end),
         ).fetchone()
@@ -390,6 +395,32 @@ class PgDeliveryStore:
         ).fetchall()
         return {str(r[0]): str(r[1]) for r in rows}
 
+    def earnings_between(
+        self, symbols: Sequence[str], start: date, end: date
+    ) -> list[EarningsDate]:
+        rows = self.conn.execute(
+            """
+            select symbol, report_date, hour from public.earnings_calendar
+            where symbol = any(%s) and report_date between %s and %s
+            order by report_date, symbol
+            """,
+            (list(symbols), start, end),
+        ).fetchall()
+        return [EarningsDate(str(r[0]), r[1], r[2]) for r in rows]
+
+    def save_briefing(
+        self, user_id: str, day: date, headline: str, content: dict[str, Any], now: datetime
+    ) -> None:
+        self.conn.execute(
+            """
+            insert into public.briefings (user_id, briefing_date, created_at, headline, content)
+            values (%s, %s, %s, %s, %s)
+            on conflict (user_id, briefing_date) do update set created_at = excluded.created_at,
+              headline = excluded.headline, content = excluded.content
+            """,
+            (user_id, day, now, headline, Jsonb(content)),
+        )
+
 
 # ---------------------------------------------------------------------------------------
 # In memory, for tests
@@ -404,6 +435,8 @@ class MemoryDeliveryStore:
     tickets: dict[str, tuple[str, int, datetime | None]] = field(default_factory=dict)
     daily: dict[str, list[tuple[date, Decimal]]] = field(default_factory=dict)
     company_names: dict[str, str] = field(default_factory=dict)
+    earnings: list[EarningsDate] = field(default_factory=list)
+    briefings: dict[tuple[str, date], tuple[str, dict[str, Any]]] = field(default_factory=dict)
 
     def recipients(self) -> list[Recipient]:
         return [
@@ -453,6 +486,7 @@ class MemoryDeliveryStore:
                 and r["status"] == "sent"
                 and r["sent_at"] is not None
                 and start <= r["sent_at"] < end
+                and r.get("bundle") != "briefing"
             }
         )
 
@@ -554,3 +588,14 @@ class MemoryDeliveryStore:
 
     def names(self, symbols: Sequence[str]) -> dict[str, str]:
         return {s: n for s, n in self.company_names.items() if s in symbols}
+
+    def earnings_between(
+        self, symbols: Sequence[str], start: date, end: date
+    ) -> list[EarningsDate]:
+        found = [e for e in self.earnings if e.symbol in symbols and start <= e.report_date <= end]
+        return sorted(found, key=lambda e: (e.report_date, e.symbol))
+
+    def save_briefing(
+        self, user_id: str, day: date, headline: str, content: dict[str, Any], now: datetime
+    ) -> None:
+        self.briefings[(user_id, day)] = (headline, content)

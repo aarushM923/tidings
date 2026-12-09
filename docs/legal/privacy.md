@@ -21,6 +21,7 @@ Contact: [CONTACT_EMAIL]. The owner fills this in once the email domain is set u
   and the time.
 - **A notification token, only if you allow notifications.** It lets Tidings send
   notifications to your phone.
+- **Your morning briefings,** made from your watchlist each trading day and kept 30 days.
 - **What Tidings sent you.** Which updates went to you, by which channel, and whether an
   email or notification was opened or a link clicked.
 - **App usage events.** For example, that you opened the app or a company page. These count
@@ -63,6 +64,7 @@ sees it.
 ## How long it is kept
 
 - Records of what was sent to you and app usage events are deleted after 180 days.
+- Morning briefings are deleted after 30 days.
 - Everything else is kept until you delete it or delete your account.
 
 ## Deleting your information

@@ -39,6 +39,7 @@ const SAMPLE_PROFILE: Profile = {
   instantEmailOn: true,
   digestOn: true,
   weeklyOn: true,
+  briefingOn: true,
   sensitivity: 'normal',
   quietStart: '21:00',
   quietEnd: '07:00',

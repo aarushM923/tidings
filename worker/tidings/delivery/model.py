@@ -6,7 +6,7 @@ Nothing here talks to the database or a provider; `rules.py` decides, `dispatch.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Any, Literal
 
 Channel = Literal["push", "email", "sms"]
@@ -30,9 +30,19 @@ class Recipient:
     sms_on: bool = False  # the database only allows this with a confirmed phone
     digest_on: bool = True
     weekly_on: bool = True
+    briefing_on: bool = True  # the 9:00 morning briefing notification
     phone: str | None = None
     push_tokens: tuple[str, ...] = ()  # valid tokens only
     symbols: frozenset[str] = frozenset()  # the watchlist
+
+
+@dataclass(frozen=True)
+class EarningsDate:
+    """One earnings calendar row, for the morning briefing."""
+
+    symbol: str
+    report_date: date
+    hour: str | None  # bmo (before the open), amc (after the close), dmh, or unknown
 
 
 @dataclass(frozen=True)

@@ -18,6 +18,7 @@ from tidings.universe.securities import Security
 
 # SPEC 7 and 15: deliveries and app_events older than this are deleted by the sync job.
 RETENTION = timedelta(days=180)
+BRIEFING_RETENTION = timedelta(days=30)
 
 # The local Supabase database from `make dev`. Used by `make sync-local` and the
 # integration tests, never in production.
@@ -157,4 +158,12 @@ def delete_old_rows(conn: psycopg.Connection[Any], now: datetime) -> dict[str, i
         "delete from public.deliveries where queued_at < %s", (cutoff,)
     ).rowcount
     app_events = conn.execute("delete from public.app_events where at < %s", (cutoff,)).rowcount
-    return {"deliveries_deleted": deliveries, "app_events_deleted": app_events}
+    # Morning briefings are only for reading that day; a month is plenty.
+    briefings = conn.execute(
+        "delete from public.briefings where created_at < %s", (now - BRIEFING_RETENTION,)
+    ).rowcount
+    return {
+        "deliveries_deleted": deliveries,
+        "app_events_deleted": app_events,
+        "briefings_deleted": briefings,
+    }

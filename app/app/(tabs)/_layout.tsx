@@ -1,6 +1,6 @@
-// The four main tabs (SPEC 12.2). Icons are Phosphor, regular weight, and appear only here.
+// The main tabs (SPEC 12.2, plus Briefing, the owner's request of 2026-12-09). Icons are Phosphor, regular weight, and appear only here.
 import { Redirect, Tabs } from 'expo-router';
-import { Gear, Lightbulb, ListBullets, Newspaper } from 'phosphor-react-native';
+import { Gear, Lightbulb, ListBullets, Newspaper, SunHorizon } from 'phosphor-react-native';
 
 import { useStore } from '@/state/store';
 import { fonts, useTheme } from '@/theme';
@@ -24,6 +24,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="watchlist"
         options={{ title: 'Watchlist', tabBarIcon: ({ focused, size }) => <ListBullets color={focused ? colors.ink : colors.muted} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="briefing"
+        options={{ title: 'Briefing', tabBarIcon: ({ focused, size }) => <SunHorizon color={focused ? colors.ink : colors.muted} size={size} /> }}
       />
       <Tabs.Screen
         name="updates"

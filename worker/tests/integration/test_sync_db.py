@@ -124,7 +124,7 @@ def test_retention_deletes_rows_older_than_180_days(conn: psycopg.Connection[Any
             (USER, NOW, days),
         )
     stats = db.delete_old_rows(conn, NOW)
-    assert stats == {"deliveries_deleted": 1, "app_events_deleted": 1}
+    assert stats["deliveries_deleted"] == 1 and stats["app_events_deleted"] == 1
     left = conn.execute(
         "select (select count(*) from public.deliveries where user_id = %s),"
         " (select count(*) from public.app_events where user_id = %s)",

@@ -3,8 +3,8 @@
 Tidings is an iPhone and Android app that tells investors, in plain English, what just
 happened to the companies they follow: big price moves with the likely reason, earnings
 results, major SEC filings, insider trades and changes to a company's risk factors. It sends
-a few well-chosen alerts by notification, email or text, a daily digest and a weekly
-summary. Users can ask questions about a company and get answers drawn only from stored
+a few well-chosen alerts by notification, email or text, a morning briefing at 9:00 on
+trading days, a daily digest and a weekly summary. Users can ask questions about a company and get answers drawn only from stored
 facts, and can see a check-up of their own holdings. A separate Ideas tab publishes ten
 stocks to research each month from a rules-based quality, value and momentum model, with a
 public scoreboard of every pick. The first users are about 500 working professionals who

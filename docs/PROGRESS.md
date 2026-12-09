@@ -231,6 +231,11 @@ Final checklist (SPEC 18.2):
       whether to remove it from the repo
 - [x] `docs/METHODOLOGY.md` explains every number in plain English
 
+### Morning briefing (built 2026-12-09, the owner's request)
+
+- Briefing tab, the `briefing` job at 9:00 on trading days, one notification with a Settings
+  switch. Needs the new migration on the hosted database before it works on the phone.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.

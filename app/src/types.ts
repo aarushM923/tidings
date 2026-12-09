@@ -107,6 +107,7 @@ export type Profile = {
   instantEmailOn: boolean;
   digestOn: boolean;
   weeklyOn: boolean;
+  briefingOn: boolean; // the 9:00 morning briefing notification
   sensitivity: Sensitivity;
   quietStart: string; // "21:00"
   quietEnd: string; // "07:00"

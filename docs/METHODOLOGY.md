@@ -16,6 +16,7 @@ a late or repeated run catches up without duplicates.
 | `tick` | Every 15 minutes, 6:00 to 22:00, weekdays | Prices (market hours), news for movers, new filings, Form 4s, risk factors, then sends tier 1 alerts |
 | `earnings` | 7:00, 17:00 and 20:30 on weekdays | Earnings dates and results |
 | `digest` | 7:00 on weekdays | Daily digest emails |
+| `briefing` | Trading days, 9:00 | Each person's morning briefing and its notification |
 | `weekly` | Saturday 9:00 | Weekly summary |
 | `sync` | Sunday 3:00 | Securities, S&P 500 list, analyst trends, yearly company numbers, fund holdings and fees |
 | `ideas` | First Monday of the month, 6:00 | Scores and publishes the month's ideas |
@@ -113,6 +114,17 @@ past it, the worker uses templates and Ask pauses until the 1st.
   (`test_delivery_rules.py`, `test_delivery_db.py`)
 - **Digest.** Weekdays at 7:00, only when there is at least one tier 1 or 2 item since the
   last one.
+
+## Morning briefing
+
+- Covers from 16:00 on the previous trading day to 9:00 today: on a Monday, from Friday's
+  close. Events for your stocks stored in that time are listed, tier 1 first; price moves
+  are left out because they are in the closes.
+- Day change for each stock = (last close - the close before it) / the close before it,
+  listed biggest move first, whichever direction.
+- The headline counts the updates and names the stocks reporting earnings today, or, with
+  none, the biggest move: "2 updates since the close. Biggest move yesterday: AAPL -6.2%."
+  (`test_briefing.py`)
 
 ## Ask a question
 
