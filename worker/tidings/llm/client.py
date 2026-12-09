@@ -4,8 +4,8 @@ Every call asks for JSON shaped {"text": string, "source_ids": [int]}. The live 
 the API's structured outputs (a JSON schema in output_config), so the answer is always
 well-formed JSON; whether it is *true to its sources* is checked separately in grounding.py.
 
-The model is Claude Haiku 5.5 unless LLM_MODEL says otherwise. SPEC 9.4 asks for
-temperature 0, but the current models and SDK do not accept a temperature; see DECISIONS.
+The model is DEFAULT_MODEL below (Haiku-class) unless LLM_MODEL says otherwise. SPEC 9.4
+asks for temperature 0, but the current models and SDK do not accept one; see DECISIONS.
 """
 
 from __future__ import annotations

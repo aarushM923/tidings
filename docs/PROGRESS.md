@@ -207,6 +207,30 @@
   consent step. Drafts for the owner's review.
 - A demo account for store reviewers (`worker/scripts/create_review_account.py`).
 
+### Phase 11: polish and proof (docs written 2026-12-09; the checklist finishes after launch)
+
+- README (SPEC 18.1), `docs/METHODOLOGY.md` (every number in plain English, with the test
+  that checks it) and `docs/INTERVIEW_NOTES.md` (the 12 questions in SPEC 18.3).
+- A fresh clone from GitHub, installed by the README steps, passes the worker and app checks.
+
+Final checklist (SPEC 18.2):
+
+- [x] A fresh clone plus the README steps rebuilds everything without help
+- [ ] R1 to R5 literally true with numbers from `reports/metrics.md` (after launch)
+- [ ] Every event kind seen in production, or listed as not yet seen (after a few weeks live)
+- [x] Grounding, caps, quiet hours and row-level security tests pass
+- [ ] `reports/backtest.md` has every metric (waits on gate H8)
+- [ ] Ideas rules verified by test (done) and by the lawyer review (gate H10)
+- [ ] Data license chosen and applied (gate H7)
+- [x] CI is green
+- [ ] `gitleaks detect` clean over the whole history (CI scans each push; the owner runs
+      `make secrets` once with gitleaks installed)
+- [x] No commit names an AI author or carries a Co-Authored-By line (checked over the
+      whole history). Files name the LLM's model id where the code needs it.
+      `app/.claude/settings.json`, an editor plugin setting, is tracked; the owner decides
+      whether to remove it from the repo
+- [x] `docs/METHODOLOGY.md` explains every number in plain English
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -227,7 +251,7 @@
    none. Then Phase 4.
 9. Done: Tiingo key added; charts show the past year.
 10. Owner, gate H5: buy the sending domain and set up Resend (`docs/GATES.md`, H5). Then
-    Claude Code deploys the email functions and turns on live mode for the owner only.
+    the email functions get deployed and turns on live mode for the owner only.
 11. Phase 4 acceptance: the owner and his dad get every message type on real phones, and
     one-click unsubscribe works from Gmail. Push works in Expo Go on iPhone; Android phones
     need a development build (Expo removed push from Expo Go on Android).
@@ -241,13 +265,13 @@
     45 stocks an hour, so about 9 hours spread over one day (the command resumes on its
     own). Then `make backtest` writes `reports/backtest.md`.
 14. Owner, gate H9: read `reports/backtest.md` and decide whether Ideas launches.
-15. Owner, after H8: put your own user id in `settings.ideas_preview_users` (Claude Code can
-    do it), then run `cd worker && .venv/bin/python -m tidings ideas --dry-run` and look at
+15. Owner, after H8: put your own user id in `settings.ideas_preview_users` (it can be
+    done for you), then run `cd worker && .venv/bin/python -m tidings ideas --dry-run` and look at
     the Ideas preview in the app. Only you see it.
 16. Owner: allow pushing the new database migrations (usage metrics, Ideas publishing, ask
     and the LLM ledger, check-up) to the hosted database, and deploying the changed and new
     Edge Functions (open, unsubscribe, resend-webhook, verify-phone, twilio-inbound, ask).
-17. Owner, to try the check-up before gate H12: Claude Code puts your user id in
+17. Owner, to try the check-up before gate H12: your user id goes in
     `settings.checkup_preview_users`, then enter shares on a few Company screens.
 18. Owner, gate H12: a securities lawyer reads the Check-up screen and its copy (SPEC 19).
 19. Owner: read `docs/legal/` and fill in the contact email and state. Then, after gate H4,

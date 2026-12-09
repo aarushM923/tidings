@@ -46,14 +46,14 @@ US carriers only deliver texts from a toll-free number after it is verified.
    proprietor (no business registration number needed).
 4. Copy the Account SID and Auth Token into `.env` and GitHub secrets. Create a Verify
    service (Verify > Services > Create, name "Tidings") and copy its Service SID.
-5. Tell Claude Code when it is approved; texts stay console-only until then.
+5. Say in the build chat when it is approved; texts stay console-only until then.
 
 ### When Twilio approves (Phase 5)
 
 1. Verify > Services > Create, name "Tidings", 6-digit codes. Copy its Service SID.
 2. In Supabase > Edge Functions > Secrets add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
    TWILIO_VERIFY_SERVICE_SID, TWILIO_FROM_NUMBER (+18554634568), SUPPORT_EMAIL and
-   SMS_LIVE=true. Claude Code then deploys `verify-phone` and `twilio-inbound`.
+   SMS_LIVE=true. Then the build step deploys `verify-phone` and `twilio-inbound`.
 3. Phone Numbers > the toll-free number > Messaging > "A message comes in": Webhook, POST,
    `https://<project>.supabase.co/functions/v1/twilio-inbound`.
 4. Set the GitHub variable SMS_LIVE to true so the worker sends alert texts.
@@ -118,7 +118,7 @@ Tidings: You will not get more texts. Reply START to turn them back on.
    Note: new personal accounts must run a closed test with at least 12 testers who stay
    opted in for 14 days before the app can go to production. Our launch (Phase 9) is a
    closed test anyway, so start recruiting 12 or more testers from the first users early.
-3. Tell Claude Code when both are approved. Nothing is submitted to either store without
+3. Say in the build chat when both are approved. Nothing is submitted to either store without
    asking you first.
 
 ## H5. Domain and email (start of Phase 4)
@@ -136,9 +136,9 @@ Until this is done, every email is only printed in the worker's log. About $12 a
    delivered, opened, clicked, bounced and complained. Copy its signing secret (it starts
    with `whsec_`).
 5. Put these in `.env`: `RESEND_API_KEY`, `EMAIL_DOMAIN` (the domain only),
-   `RESEND_WEBHOOK_SECRET`, and `UNSUBSCRIBE_SIGNING_SECRET` (any long random text; Claude
-   Code can make one). Then run `make github-secrets`.
-6. Tell Claude Code it is done. It sets the same two secrets on the Edge Functions,
+   `RESEND_WEBHOOK_SECRET`, and `UNSUBSCRIBE_SIGNING_SECRET` (any long random text, for
+   example from `openssl rand -hex 32`). Then run `make github-secrets`.
+6. Say in the build chat that it is done. The next step sets the same two secrets on the Edge Functions,
    deploys them, and turns on live mode for your account only
    (`DELIVERY_MODE=live`, `DELIVERY_ALLOWLIST=<your user id>`).
 7. Move to Resend Pro once sends pass 100 a day (the free plan stops there).
