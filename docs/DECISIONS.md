@@ -397,3 +397,21 @@ open.
   13:00, but the briefing still counts from 16:00, so events between 13:00 and 16:00 that day
   are only in Updates.
 
+## 2026-12-09: Fill a newly watched stock at once (the owner's request)
+
+- Found when the owner added AMZN and NOW: a stock nobody watched before showed no chart until
+  the next tick, no analyst ratings until Sunday, and no earnings date until the 7:00 run.
+- `worker/tidings/catchup.py` does it all at once with the same code those jobs use: a year of
+  closes, analyst ratings, the next earnings date, yearly SEC numbers and filings from the last
+  7 days. `securities.caught_up_at` records it, so each stock is filled once.
+- Two triggers: every tick catches up any watched stock that needs it (in a savepoint, so a
+  failure there never undoes the tick), and the app calls the `stock-added` Edge Function after
+  an add, which starts the `catchup` GitHub workflow so the stock fills in a couple of minutes.
+  The function only acts for a stock on the caller's own watchlist that was never filled.
+- The workflow ignores which stock was added and catches up every one that needs it, so two
+  quick adds are both covered even if GitHub drops one of the two queued runs.
+- A stock whose step failed (a timeout, for example) is left for the next run; funds get only
+  the closes.
+- Lesson: code on main had started to read columns the hosted database does not have yet
+  (`briefing_on`, `llm_usage`). Schema pushes have to go out with the code that needs them.
+

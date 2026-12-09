@@ -37,6 +37,7 @@ JOBS: dict[str, tuple[str, int]] = {
     "backtest": ("run the Ideas backtest and write reports/backtest.md", 7),
     "metrics": ("write reports/metrics.md", 6),
     "backfill": ("fill a year of daily closes for watched stocks (needs TIINGO_API_KEY)", 3),
+    "catchup": ("fill history, ratings, earnings and filings for newly watched stocks", 10),
 }
 
 
@@ -179,6 +180,7 @@ def _record_llm(conn: psycopg.Connection[Any], llm: Any) -> None:
 def _run_tick(_args: argparse.Namespace) -> int:
     """Prices, news and filings for watched companies, then tier 1 dispatch."""
     from tidings import db
+    from tidings.catchup import run_catchup
     from tidings.clock import in_tick_window, utc_now
     from tidings.sec.edgar import Edgar, make_client
     from tidings.store import PgStore
@@ -199,8 +201,21 @@ def _run_tick(_args: argparse.Namespace) -> int:
         llm = _llm_within_budget(conn, now)
 
         def work() -> dict[str, Any]:
-            result = run_tick(PgStore(conn), market, Edgar(sec_http), llm, now, history)
-            return {**result, **_tokens(llm)}
+            store, edgar = PgStore(conn), Edgar(sec_http)
+            result = run_tick(store, market, edgar, llm, now, history)
+            # Stocks watched for the first time get their ratings, earnings date and yearly
+            # numbers now instead of on Sunday (tidings/catchup.py).
+            # A savepoint: if the catch-up fails, only its changes are undone, never the tick's.
+            try:
+                with conn.transaction():
+                    caught = run_catchup(
+                        store, market, edgar, now, history=history, llm=llm, facts=edgar,
+                        conn=conn,
+                    )  # fmt: skip
+            except Exception as exc:
+                log.exception("tick: the catch-up failed")
+                caught = {"error": str(exc)[:200]}
+            return {**result, "catchup": caught, **_tokens(llm)}
 
         try:
             stats = db.run_job(conn, "tick", now, work)
@@ -210,6 +225,42 @@ def _run_tick(_args: argparse.Namespace) -> int:
         # Tier 1 dispatch runs after the tick's events are saved, as its own job, so a
         # problem sending never undoes the events (SPEC 9.5).
         _dispatch(conn, now)
+    return 0
+
+
+def _run_catchup(args: argparse.Namespace) -> int:
+    """Catch up newly watched stocks now (tidings/catchup.py). Started by the `catchup`
+    workflow, which the stock-added Edge Function starts right after someone adds a stock.
+    Runs at any hour: it only fetches data and sends nothing."""
+    from tidings import db
+    from tidings.catchup import run_catchup
+    from tidings.clock import utc_now
+    from tidings.sec.edgar import Edgar, make_client
+    from tidings.store import PgStore
+
+    symbols = [s for s in (args.symbols or "").replace(" ", "").split(",") if s] or None
+    now = utc_now()
+    settings = get_settings()
+    market, history = _market(), _history()
+    with (
+        make_client(settings.require("sec_contact_email")) as sec_http,
+        db.connect(settings.require("database_url")) as conn,
+    ):
+        llm = _llm_within_budget(conn, now)
+        edgar = Edgar(sec_http)
+
+        def work() -> dict[str, Any]:
+            result = run_catchup(
+                PgStore(conn), market, edgar, now, symbols,
+                history=history, llm=llm, facts=edgar, conn=conn,
+            )  # fmt: skip
+            return {**result, **_tokens(llm)}
+
+        try:
+            stats = db.run_job(conn, "catchup", now, work)
+        finally:
+            _record_llm(conn, llm)
+        log.info("catchup finished: %s", stats)
     return 0
 
 
@@ -527,6 +578,7 @@ BUILT: dict[str, Callable[[argparse.Namespace], int]] = {
     "ideas": _run_ideas,
     "scoreboard": _run_scoreboard,
     "checkup": _run_checkup,
+    "catchup": _run_catchup,
 }
 
 
@@ -538,6 +590,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--force", action="store_true", help="run now even if the job is not due")
         if name in ("backtest", "ideas"):
             p.add_argument("--offline", action="store_true", help="use only data already on disk")
+        if name == "catchup":
+            p.add_argument("--symbols", help="comma-separated symbols, for example AMZN,NOW")
         if name == "ideas":
             p.add_argument(
                 "--dry-run", action="store_true", help="store a preview only the owner can see"

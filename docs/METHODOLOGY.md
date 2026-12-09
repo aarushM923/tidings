@@ -17,6 +17,7 @@ a late or repeated run catches up without duplicates.
 | `earnings` | 7:00, 17:00 and 20:30 on weekdays | Earnings dates and results |
 | `digest` | 7:00 on weekdays | Daily digest emails |
 | `briefing` | Trading days, 9:00 | Each person's morning briefing and its notification |
+| `catchup` | When someone adds a stock nobody watched, and in every tick | A new stock's history, ratings, earnings date, SEC numbers and recent filings |
 | `weekly` | Saturday 9:00 | Weekly summary |
 | `sync` | Sunday 3:00 | Securities, S&P 500 list, analyst trends, yearly company numbers, fund holdings and fees |
 | `ideas` | First Monday of the month, 6:00 | Scores and publishes the month's ideas |

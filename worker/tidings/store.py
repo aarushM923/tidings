@@ -96,6 +96,12 @@ class Store(Protocol):
 
     def symbols_with_upcoming_earnings(self, today: date) -> set[str]: ...
 
+    def not_caught_up(self, symbols: Sequence[str]) -> list[str]:
+        """Which of these symbols have never had the new-stock catch-up (tidings/catchup.py)."""
+        ...
+
+    def mark_caught_up(self, symbols: Sequence[str], at: datetime) -> None: ...
+
 
 # ---------------------------------------------------------------------------------------
 # Postgres
@@ -305,6 +311,22 @@ class PgStore:
         ).fetchall()
         return {r[0] for r in rows}
 
+    def not_caught_up(self, symbols: Sequence[str]) -> list[str]:
+        rows = self.conn.execute(
+            """
+            select symbol from public.securities
+            where symbol = any(%s) and caught_up_at is null order by symbol
+            """,
+            (list(symbols),),
+        ).fetchall()
+        return [r[0] for r in rows]
+
+    def mark_caught_up(self, symbols: Sequence[str], at: datetime) -> None:
+        self.conn.execute(
+            "update public.securities set caught_up_at = %s where symbol = any(%s)",
+            (at, list(symbols)),
+        )
+
 
 # ---------------------------------------------------------------------------------------
 # In memory, for tests
@@ -319,6 +341,7 @@ class MemoryStore:
     filings: dict[str, tuple[FilingRef, str, str | None]] = field(default_factory=dict)
     earnings: dict[tuple[str, int, int], EarningsRow] = field(default_factory=dict)
     known_symbols: set[str] | None = None  # None means every symbol exists
+    caught_up: dict[str, datetime] = field(default_factory=dict)
 
     def watched(self) -> list[Watched]:
         return list(self.securities)
@@ -390,3 +413,10 @@ class MemoryStore:
 
     def symbols_with_upcoming_earnings(self, today: date) -> set[str]:
         return {r.symbol for r in self.earnings.values() if r.report_date >= today}
+
+    def not_caught_up(self, symbols: Sequence[str]) -> list[str]:
+        return sorted(s for s in symbols if s not in self.caught_up)
+
+    def mark_caught_up(self, symbols: Sequence[str], at: datetime) -> None:
+        for s in symbols:
+            self.caught_up.setdefault(s, at)

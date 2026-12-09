@@ -7,8 +7,8 @@
 // - Sample mode: everything stays in memory, starting signed in as a sample user. Tests
 //   and the design screenshots run this way.
 // Screens call useStore() the same way in both modes.
-import { forgetCheckupVisible } from '@/lib/checkup';
-import type { Session } from '@supabase/supabase-js';
+import { forgetCheckupVisible } from "@/lib/checkup";
+import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
   type ReactNode,
@@ -18,44 +18,52 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import { Alert } from 'react-native';
+} from "react";
+import { Alert } from "react-native";
 
-import { DEFAULT_WATCHLIST, searchSecurities, securityFor } from '@/fake/market';
-import { SMS_CONSENT_TEXT, SMS_CONSENT_VERSION } from '@/lib/consent';
-import * as q from '@/lib/queries';
-import type { Listing } from '@/lib/queries';
-import { backendConfigured, supabase } from '@/lib/supabase';
-import type { Profile } from '@/types';
+import {
+  DEFAULT_WATCHLIST,
+  searchSecurities,
+  securityFor,
+} from "@/fake/market";
+import { SMS_CONSENT_TEXT, SMS_CONSENT_VERSION } from "@/lib/consent";
+import * as q from "@/lib/queries";
+import type { Listing } from "@/lib/queries";
+import { backendConfigured, supabase } from "@/lib/supabase";
+import type { Profile } from "@/types";
 
 export const MAX_WATCHLIST = 50; // SPEC 7: at most 50 per user
 
 const SAMPLE_PROFILE: Profile = {
-  name: 'Sam Rivera',
-  email: 'sam@example.com',
+  name: "Sam Rivera",
+  email: "sam@example.com",
   phone: null,
-  reach: 'email',
+  reach: "email",
   pushOn: true,
   instantEmailOn: true,
   digestOn: true,
   weeklyOn: true,
   briefingOn: true,
-  sensitivity: 'normal',
-  quietStart: '21:00',
-  quietEnd: '07:00',
+  sensitivity: "normal",
+  quietStart: "21:00",
+  quietEnd: "07:00",
 };
 
-const EMPTY_PROFILE: Profile = { ...SAMPLE_PROFILE, name: '', email: '' };
+const EMPTY_PROFILE: Profile = { ...SAMPLE_PROFILE, name: "", email: "" };
 
-export type AuthState = 'loading' | 'signedOut' | 'signedIn';
+export type AuthState = "loading" | "signedOut" | "signedIn";
 
 // The email a code was just sent to. Kept here rather than in the screen's address, so an
 // email address never shows up in a web address bar or browser history.
-export type PendingSignIn = { email: string; createUser: boolean; name?: string };
+export type PendingSignIn = {
+  email: string;
+  createUser: boolean;
+  name?: string;
+};
 
 // A phone number a code was just texted to, waiting for the code (kept out of the address
 // for the same reason as the email).
-export type PendingPhone = { phone: string; reach: 'text' | 'both' };
+export type PendingPhone = { phone: string; reach: "text" | "both" };
 
 type Store = {
   auth: AuthState;
@@ -73,13 +81,19 @@ type Store = {
   listings: (symbols: string[]) => Promise<Listing[]>;
   // Sign-in steps return a sentence to show, or null when they worked.
   pending: PendingSignIn | null;
-  sendCode: (email: string, opts: { createUser: boolean; name?: string }) => Promise<string | null>;
+  sendCode: (
+    email: string,
+    opts: { createUser: boolean; name?: string },
+  ) => Promise<string | null>;
   verifyCode: (email: string, code: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   // Texts: send a code to a number, then confirm it. Both return a sentence to show, or null.
   pendingPhone: PendingPhone | null;
-  sendPhoneCode: (phone: string, reach: 'text' | 'both') => Promise<string | null>;
+  sendPhoneCode: (
+    phone: string,
+    reach: "text" | "both",
+  ) => Promise<string | null>;
   confirmPhone: (code: string) => Promise<string | null>;
 };
 
@@ -91,7 +105,10 @@ function sampleListing(symbol: string): Listing | undefined {
 }
 
 function saveFailed() {
-  Alert.alert('Could not save', 'Your change was not saved. Check your connection and try again.');
+  Alert.alert(
+    "Could not save",
+    "Your change was not saved. Check your connection and try again.",
+  );
 }
 
 export function StoreProvider({
@@ -103,10 +120,14 @@ export function StoreProvider({
   initialWatchlist?: string[];
   remote?: boolean;
 }) {
-  const [auth, setAuth] = useState<AuthState>(remote ? 'loading' : 'signedIn');
+  const [auth, setAuth] = useState<AuthState>(remote ? "loading" : "signedIn");
   const [session, setSession] = useState<Session | null>(null);
-  const [watchlist, setWatchlist] = useState<string[]>(remote ? [] : initialWatchlist);
-  const [profile, setProfile] = useState<Profile>(remote ? EMPTY_PROFILE : SAMPLE_PROFILE);
+  const [watchlist, setWatchlist] = useState<string[]>(
+    remote ? [] : initialWatchlist,
+  );
+  const [profile, setProfile] = useState<Profile>(
+    remote ? EMPTY_PROFILE : SAMPLE_PROFILE,
+  );
   const [pending, setPending] = useState<PendingSignIn | null>(null);
   const [pendingPhone, setPendingPhone] = useState<PendingPhone | null>(null);
   // Names of every stock the app has seen, so rows can show "Apple Inc." for AAPL.
@@ -119,22 +140,25 @@ export function StoreProvider({
   // Load the signed-in user's profile and watchlist.
   const loadAccount = useCallback(async () => {
     try {
-      const [p, items] = await Promise.all([q.loadProfile(), q.loadWatchlist()]);
+      const [p, items] = await Promise.all([
+        q.loadProfile(),
+        q.loadWatchlist(),
+      ]);
       remember(items);
       setProfile(p);
       setWatchlist(items.map((i) => i.symbol));
-      setAuth('signedIn');
+      setAuth("signedIn");
     } catch (error) {
       // PGRST116 means "no row": the session belongs to an account that no longer exists
       // (deleted on another phone). Forget the session and start over.
-      if ((error as { code?: string }).code === 'PGRST116') {
-        await supabase().auth.signOut({ scope: 'local' });
-        setAuth('signedOut');
+      if ((error as { code?: string }).code === "PGRST116") {
+        await supabase().auth.signOut({ scope: "local" });
+        setAuth("signedOut");
         return;
       }
       // Otherwise the data would not load (offline, most likely). Show the app anyway;
       // the next launch tries again.
-      setAuth('signedIn');
+      setAuth("signedIn");
     }
   }, [remember]);
 
@@ -147,12 +171,12 @@ export function StoreProvider({
       if (!active) return;
       setSession(data.session);
       if (data.session) void loadAccount();
-      else setAuth('signedOut');
+      else setAuth("signedOut");
     });
     const { data: sub } = client.auth.onAuthStateChange((event, next) => {
       setSession(next);
-      if (event === 'SIGNED_OUT') {
-        setAuth('signedOut');
+      if (event === "SIGNED_OUT") {
+        setAuth("signedOut");
         setWatchlist([]);
         setProfile(EMPTY_PROFILE);
       }
@@ -169,7 +193,11 @@ export function StoreProvider({
   const search = useCallback(
     async (query: string): Promise<Listing[]> => {
       if (!remote) {
-        return searchSecurities(query).map((s) => ({ symbol: s.symbol, name: s.name, kind: s.kind }));
+        return searchSecurities(query).map((s) => ({
+          symbol: s.symbol,
+          name: s.name,
+          kind: s.kind,
+        }));
       }
       const found = await q.searchListings(query);
       remember(found);
@@ -190,16 +218,22 @@ export function StoreProvider({
 
   const value = useMemo<Store>(() => {
     const add = (item: Listing | string) => {
-      const listing = typeof item === 'string' ? (known.current.get(item) ?? sampleListing(item)) : item;
-      const symbol = typeof item === 'string' ? item : item.symbol;
+      const listing =
+        typeof item === "string"
+          ? (known.current.get(item) ?? sampleListing(item))
+          : item;
+      const symbol = typeof item === "string" ? item : item.symbol;
       if (listing) remember([listing]);
-      if (watchlist.includes(symbol) || watchlist.length >= MAX_WATCHLIST) return;
+      if (watchlist.includes(symbol) || watchlist.length >= MAX_WATCHLIST)
+        return;
       setWatchlist((w) => [...w, symbol]);
       if (remote && userId) {
-        q.addToWatchlist(userId, symbol).catch(() => {
-          setWatchlist((w) => w.filter((s) => s !== symbol));
-          saveFailed();
-        });
+        q.addToWatchlist(userId, symbol)
+          .then(() => q.requestCatchup(symbol))
+          .catch(() => {
+            setWatchlist((w) => w.filter((s) => s !== symbol));
+            saveFailed();
+          });
       }
     };
 
@@ -225,7 +259,7 @@ export function StoreProvider({
       }
     };
 
-    const sendPhoneCode = async (phone: string, reach: 'text' | 'both') => {
+    const sendPhoneCode = async (phone: string, reach: "text" | "both") => {
       if (remote) {
         try {
           await q.sendPhoneCode(phone);
@@ -238,11 +272,14 @@ export function StoreProvider({
     };
 
     const confirmPhone = async (code: string) => {
-      if (!pendingPhone) return 'Enter your number again.';
+      if (!pendingPhone) return "Enter your number again.";
       const { phone, reach } = pendingPhone;
       if (remote) {
         try {
-          await q.checkPhoneCode(phone, code, reach, { version: SMS_CONSENT_VERSION, text: SMS_CONSENT_TEXT });
+          await q.checkPhoneCode(phone, code, reach, {
+            version: SMS_CONSENT_VERSION,
+            text: SMS_CONSENT_TEXT,
+          });
         } catch (e) {
           return (e as Error).message;
         }
@@ -257,7 +294,8 @@ export function StoreProvider({
       auth,
       remote,
       watchlist,
-      nameFor: (symbol) => known.current.get(symbol)?.name ?? securityFor(symbol)?.name,
+      nameFor: (symbol) =>
+        known.current.get(symbol)?.name ?? securityFor(symbol)?.name,
       add,
       remove,
       // Only clears the screen's copy (used when starting a new account in sample mode).
@@ -280,7 +318,7 @@ export function StoreProvider({
 
       verifyCode: async (email, code) => {
         if (!remote) {
-          setAuth('signedIn'); // sample mode: any 6 digits work
+          setAuth("signedIn"); // sample mode: any 6 digits work
           return null;
         }
         const message = await q.verifyCode(email, code);
@@ -294,27 +332,39 @@ export function StoreProvider({
       signOut: async () => {
         forgetCheckupVisible();
         if (remote) await supabase().auth.signOut();
-        else setAuth('signedOut');
+        else setAuth("signedOut");
       },
 
       deleteAccount: async () => {
         forgetCheckupVisible();
         if (remote) {
           await q.deleteAccount();
-          await supabase().auth.signOut({ scope: 'local' });
+          await supabase().auth.signOut({ scope: "local" });
         } else {
-          setAuth('signedOut');
+          setAuth("signedOut");
           setWatchlist([]);
         }
       },
     };
-  }, [auth, watchlist, profile, pending, pendingPhone, remote, userId, remember, loadAccount, search, listings]);
+  }, [
+    auth,
+    watchlist,
+    profile,
+    pending,
+    pendingPhone,
+    remote,
+    userId,
+    remember,
+    loadAccount,
+    search,
+    listings,
+  ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useStore(): Store {
   const s = useContext(Ctx);
-  if (!s) throw new Error('useStore must be used inside StoreProvider');
+  if (!s) throw new Error("useStore must be used inside StoreProvider");
   return s;
 }

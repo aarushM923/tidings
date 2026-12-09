@@ -236,6 +236,14 @@ Final checklist (SPEC 18.2):
 - Briefing tab, the `briefing` job at 9:00 on trading days, one notification with a Settings
   switch. Needs the new migration on the hosted database before it works on the phone.
 
+### New-stock catch-up (built 2026-12-09, the owner's request)
+
+- A stock added for the first time gets its history, analyst ratings, earnings date, SEC
+  numbers and recent filings at once (`catchup` job, `stock-added` function, `catchup`
+  workflow). To make it start within minutes instead of at the next tick, the owner creates a
+  fine-grained GitHub token (this repository, Actions: read and write) and sets
+  `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPO` on the functions.
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
