@@ -415,3 +415,22 @@ open.
 - Lesson: code on main had started to read columns the hosted database does not have yet
   (`briefing_on`, `llm_usage`). Schema pushes have to go out with the code that needs them.
 
+## 2026-12-09: Fill a new stock in seconds, inside the stock-added function (the owner's request)
+
+- The owner asked for an added stock to show its data at once; a GitHub workflow takes one to
+  two minutes to start, and scheduled runs start late or not at all.
+- The stock-added function now fills the screen data itself before it answers: a year of
+  closes (Tiingo), the latest price, analyst ratings and the next earnings date (Finnhub).
+  Tested end to end on the local stack: 0.7 seconds. The app waits for it and the screens
+  load again when it answers (`dataVersion` in the store).
+- The rows are built by `supabase/functions/_shared/catchup.ts` exactly as the worker builds
+  them (same dedupe keys, same text, closes never overwritten), with tests that pin the worker's
+  values, so whichever writes first, the other changes nothing.
+- The yearly SEC numbers and the filings stay in the worker (XBRL and filing parsing are not
+  duplicated in TypeScript); they come from the `catchup` workflow when the GitHub token is
+  set, or the next tick.
+- Limits: Tiingo's free plan allows 50 requests an hour, and one new stock is one request, so
+  this is fine at this size; the worker's backfill fills any stock the function could not.
+- Fix: an earlier commit ran prettier with its default settings over five app files and
+  rewrote their formatting; the hand formatting is restored.
+

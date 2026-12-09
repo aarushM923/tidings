@@ -29,6 +29,8 @@ export function useNow(): Date {
 
 // Runs `load` each time the screen comes into view (account mode only).
 function useLoad<T>(remote: boolean, key: string, sample: () => T, load: () => Promise<T>, empty: T): Loaded<T> {
+  // Also loads again when the server finishes filling a stock that was just added.
+  const { dataVersion } = useStore();
   const [state, setState] = useState<Loaded<T>>({ data: empty, loading: remote, failed: false });
 
   useFocusEffect(
@@ -49,7 +51,7 @@ function useLoad<T>(remote: boolean, key: string, sample: () => T, load: () => P
       };
       // `load` is rebuilt every render; `key` says when what it loads has changed.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [remote, key]),
+    }, [remote, key, dataVersion]),
   );
 
   const sampleData = useMemo(() => (remote ? null : sample()), [remote, key]); // eslint-disable-line react-hooks/exhaustive-deps
