@@ -284,9 +284,8 @@ Final checklist (SPEC 18.2):
 15. Owner, after H8: put your own user id in `settings.ideas_preview_users` (it can be
     done for you), then run `cd worker && .venv/bin/python -m tidings ideas --dry-run` and look at
     the Ideas preview in the app. Only you see it.
-16. Owner: allow pushing the new database migrations (usage metrics, Ideas publishing, ask
-    and the LLM ledger, check-up) to the hosted database, and deploying the changed and new
-    Edge Functions (open, unsubscribe, resend-webhook, verify-phone, twilio-inbound, ask).
+16. Done 2026-12-09: every migration pushed to the hosted database and all Edge Functions
+    deployed, with the owner's OK.
 17. Owner, to try the check-up before gate H12: your user id goes in
     `settings.checkup_preview_users`, then enter shares on a few Company screens.
 18. Owner, gate H12: a securities lawyer reads the Check-up screen and its copy (SPEC 19).
