@@ -1,6 +1,6 @@
 // Hand-checked values for the watchlist and chart calculations.
 import { guideValues, linePath, niceTicks, tickLabel, valueRange, xFor, yFor } from '../src/lib/chart';
-import { dayChange, groupByDay, lastDays, pickLead, sortSymbols } from '../src/lib/market';
+import { dayChange, groupByDay, lastDays, pickLead, sortSymbols, symbolsToFill } from '../src/lib/market';
 import { stocksButtonLabel } from '../src/lib/onboarding';
 import { toE164US } from '../src/lib/validate';
 import type { MarketEvent, Quote } from '../src/types';
@@ -139,4 +139,13 @@ test('US phone numbers become E.164', () => {
   expect(toE164US('1 415 555 0123')).toBe('+14155550123');
   expect(toE164US('415555012')).toBeNull(); // 9 digits
   expect(toE164US('(015) 555-0123')).toBeNull(); // area code cannot start with 0
+});
+
+describe('stocks the server should fill', () => {
+  it('are the watchlist stocks with no price stored, in watchlist order', () => {
+    // FATE was added before the fill was live: no closes at all.
+    const quotes = { AAPL: q(278, 280), FATE: undefined };
+    expect(symbolsToFill(['FATE', 'AAPL', 'HELE'], quotes)).toEqual(['FATE', 'HELE']);
+    expect(symbolsToFill(['AAPL'], quotes)).toEqual([]);
+  });
 });

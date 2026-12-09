@@ -433,4 +433,8 @@ open.
   this is fine at this size; the worker's backfill fills any stock the function could not.
 - Fix: an earlier commit ran prettier with its default settings over five app files and
   rewrote their formatting; the hand formatting is restored.
+- Follow-up the same night: FATE was added 17 minutes before the new function went live and
+  stayed empty, because the app asked only once, at the add. Now the Watchlist also sends any
+  stock with no stored price to stock-added when it loads (once per app session per stock),
+  so a missed or failed fill repairs itself the next time the app is opened.
 

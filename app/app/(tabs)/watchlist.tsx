@@ -3,7 +3,7 @@
 // line with the latest event and its age. Sort by biggest move or A to Z. Swipe a card
 // left to remove it.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -17,7 +17,7 @@ import { SwipeRow } from '@/components/SwipeRow';
 import { Txt } from '@/components/Txt';
 import { formatAge, formatDateline, formatPrice, formatTime } from '@/lib/format';
 import { useCheckupAccess } from '@/lib/useCheckupAccess';
-import { dayChange, lastDays, latestFor, type SortMode, sortSymbols } from '@/lib/market';
+import { dayChange, lastDays, latestFor, type SortMode, sortSymbols, symbolsToFill } from '@/lib/market';
 import { useAnalysts, useEvents, useNow, useQuotes } from '@/state/market';
 import { useStore } from '@/state/store';
 import { space } from '@/theme';
@@ -28,10 +28,15 @@ const SORTS = [
 ] as const;
 
 export default function Watchlist() {
-  const { watchlist, remove, nameFor } = useStore();
+  const { watchlist, remove, nameFor, fillMissing } = useStore();
   const now = useNow();
   const [sort, setSort] = useState<SortMode>('move');
-  const { data: quotes } = useQuotes(watchlist);
+  const { data: quotes, loading: quotesLoading } = useQuotes(watchlist);
+  // A stock with no prices yet (its fill was missed or failed) is sent to the server to fill;
+  // fillMissing remembers what it already asked, so this does not repeat.
+  useEffect(() => {
+    if (!quotesLoading) fillMissing(symbolsToFill(watchlist, quotes));
+  }, [quotesLoading, quotes, watchlist, fillMissing]);
   const { data: events } = useEvents(watchlist);
   const { data: analysts } = useAnalysts(watchlist);
   const checkup = useCheckupAccess();

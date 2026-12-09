@@ -10,6 +10,11 @@ export type SortMode = 'move' | 'az';
 
 // Watchlist order: biggest move first (by size, up or down), or A to Z by ticker.
 // Symbols with no quote go last in "move" order.
+// Watchlist stocks with no price stored, which the server should fill (stock-added).
+export function symbolsToFill(watchlist: string[], quotes: Record<string, Quote | undefined>): string[] {
+  return watchlist.filter((s) => !quotes[s]);
+}
+
 export function sortSymbols(symbols: string[], quotes: Record<string, Quote | undefined>, mode: SortMode): string[] {
   const copy = [...symbols];
   if (mode === 'az') return copy.sort((a, b) => a.localeCompare(b));

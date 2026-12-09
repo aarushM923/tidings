@@ -68,6 +68,8 @@ type Store = {
   // The company name for a symbol, if the app has seen it (watchlist, search, sample data).
   nameFor: (symbol: string) => string | undefined;
   add: (listing: Listing | string) => void;
+  // Asks the server to fill stocks that have no prices yet (account mode only).
+  fillMissing: (symbols: string[]) => void;
   remove: (symbol: string) => void;
   clear: () => void;
   profile: Profile;
@@ -115,6 +117,8 @@ export function StoreProvider({
   const [pendingPhone, setPendingPhone] = useState<PendingPhone | null>(null);
   // Names of every stock the app has seen, so rows can show "Apple Inc." for AAPL.
   const known = useRef(new Map<string, Listing>());
+  // Stocks already sent to the server to fill this session (see fillMissing).
+  const fillAsked = useRef(new Set<string>());
 
   const remember = useCallback((items: Listing[]) => {
     for (const item of items) known.current.set(item.symbol, item);
@@ -193,6 +197,19 @@ export function StoreProvider({
   );
 
   const value = useMemo<Store>(() => {
+    // Waits for the server to fill new stocks (a few seconds each), then lets every screen
+    // load again so the new prices and ratings show without leaving the tab. Each stock is
+    // asked about once per session; the server ignores stocks it already filled.
+    const fillMissing = (symbols: string[]) => {
+      if (!remote || !userId) return;
+      const todo = symbols.filter((s) => !fillAsked.current.has(s));
+      todo.forEach((s) => fillAsked.current.add(s));
+      if (!todo.length) return;
+      void Promise.all(todo.map((s) => q.requestCatchup(s))).then((filled) => {
+        if (filled.some(Boolean)) setDataVersion((v) => v + 1);
+      });
+    };
+
     const add = (item: Listing | string) => {
       const listing = typeof item === 'string' ? (known.current.get(item) ?? sampleListing(item)) : item;
       const symbol = typeof item === 'string' ? item : item.symbol;
@@ -201,11 +218,7 @@ export function StoreProvider({
       setWatchlist((w) => [...w, symbol]);
       if (remote && userId) {
         q.addToWatchlist(userId, symbol)
-          .then(async () => {
-            // Wait for the server to fill a new stock (a few seconds), then let every screen
-            // load again so the new prices and ratings show without leaving the tab.
-            if (await q.requestCatchup(symbol)) setDataVersion((v) => v + 1);
-          })
+          .then(() => fillMissing([symbol]))
           .catch(() => {
             setWatchlist((w) => w.filter((s) => s !== symbol));
             saveFailed();
@@ -268,6 +281,7 @@ export function StoreProvider({
       remote,
       watchlist,
       dataVersion,
+      fillMissing,
       nameFor: (symbol) => known.current.get(symbol)?.name ?? securityFor(symbol)?.name,
       add,
       remove,
