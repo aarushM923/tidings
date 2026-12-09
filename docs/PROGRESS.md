@@ -234,7 +234,7 @@ Final checklist (SPEC 18.2):
 ### Morning briefing (built 2026-12-09, the owner's request)
 
 - Briefing tab, the `briefing` job at 9:00 on trading days, one notification with a Settings
-  switch. Needs the new migration on the hosted database before it works on the phone.
+  switch.
 
 ### New-stock catch-up (built 2026-12-09, the owner's request)
 
@@ -242,7 +242,10 @@ Final checklist (SPEC 18.2):
   numbers and recent filings at once (`catchup` job, `stock-added` function, `catchup`
   workflow). To make it start within minutes instead of at the next tick, the owner creates a
   fine-grained GitHub token (this repository, Actions: read and write) and sets
-  `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPO` on the functions.
+  `GITHUB_DISPATCH_TOKEN` on the functions (`GITHUB_REPO` is set).
+- 2026-12-09: all migrations through 20261210170000 pushed to the hosted database and all
+  8 Edge Functions deployed, with the owner's OK. `ANTHROPIC_API_KEY` set on the functions
+  for Ask.
 
 ## Next
 
