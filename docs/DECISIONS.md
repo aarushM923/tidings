@@ -365,3 +365,17 @@ open.
   under `tidings/ideas` or the app's Ideas code reads holdings or check-up results; tests
   check both.
 
+## 2026-12-09: Launch prep (Phase 9)
+
+- The legal pages are Markdown in `docs/legal/`, shown by GitHub from the public repo, so they
+  work now without turning on GitHub Pages. Settings links all three; the text consent step
+  links the text terms and privacy policy. The contact email and the governing state are
+  left for the owner to fill in.
+- Store reviewers cannot read an emailed code, so one fixed email, `app-review@example.com`,
+  signs in with a 6-digit password instead. The owner creates it with
+  `worker/scripts/create_review_account.py`, which turns every email off for it (example.com
+  receives no mail) and gives it five stocks. The code lives only in the review notes.
+- EAS profiles: development (development build, internal), preview (internal), production
+  (store, build number counted by EAS). The app declares no non-exempt encryption, so Apple
+  does not ask about export rules on each upload.
+

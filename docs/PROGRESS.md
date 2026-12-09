@@ -199,6 +199,14 @@
   holdings and fees of owned funds and SPY from SEC filings. Hidden until gate H12; preview
   users see it first.
 
+### Phase 9: launch prep (built 2026-12-09; the launch itself waits on gates H4, H5, H7, H11)
+
+- `app/eas.json` build profiles; `docs/STORE_LISTING.md` with the listing text, review notes,
+  privacy answers and the build and submit steps.
+- `docs/legal/privacy.md`, `terms.md`, `sms-terms.md`, linked from Settings and the text
+  consent step. Drafts for the owner's review.
+- A demo account for store reviewers (`worker/scripts/create_review_account.py`).
+
 ## Next
 
 1. Done: gates H1 and H2. Every key passes `worker/scripts/check_keys.py`.
@@ -242,6 +250,8 @@
 17. Owner, to try the check-up before gate H12: Claude Code puts your user id in
     `settings.checkup_preview_users`, then enter shares on a few Company screens.
 18. Owner, gate H12: a securities lawyer reads the Check-up screen and its copy (SPEC 19).
+19. Owner: read `docs/legal/` and fill in the contact email and state. Then, after gate H4,
+    run `create_review_account.py` and follow "Build and submit" in `docs/STORE_LISTING.md`.
 
 ## Open questions
 

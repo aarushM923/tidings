@@ -3,14 +3,14 @@
 // with the exact wording from SPEC 10.4. Then the number is confirmed with a code.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Checkbox, RadioList } from '@/components/Controls';
 import { Step } from '@/components/Step';
 import { TextField } from '@/components/TextField';
 import { Txt } from '@/components/Txt';
-import { TEXTS_AVAILABLE } from '@/config';
+import { PRIVACY_URL, SMS_TERMS_URL, TEXTS_AVAILABLE } from '@/config';
 import { SMS_CONSENT_TEXT } from '@/lib/consent';
 import { toE164US } from '@/lib/validate';
 import { useStore } from '@/state/store';
@@ -83,6 +83,10 @@ export default function ReachStep() {
           <Txt variant="small" tone="muted">
             We send a code to confirm the number before any alert. Texts never include links or ads.
           </Txt>
+          <View style={{ flexDirection: 'row', gap: 20 }}>
+            <Button kind="link" label="Text message terms" onPress={() => void Linking.openURL(SMS_TERMS_URL)} />
+            <Button kind="link" label="Privacy policy" onPress={() => void Linking.openURL(PRIVACY_URL)} />
+          </View>
           {problem ? (
             <Txt variant="secondary" tone="down" accessibilityRole="alert">
               {problem}

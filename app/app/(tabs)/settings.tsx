@@ -9,7 +9,7 @@ import { Rule } from '@/components/Rule';
 import { Screen } from '@/components/Screen';
 import { KeyValue, SectionHeading } from '@/components/Section';
 import { Txt } from '@/components/Txt';
-import { TEXTS_AVAILABLE } from '@/config';
+import { PRIVACY_URL, SMS_TERMS_URL, TERMS_URL, TEXTS_AVAILABLE } from '@/config';
 import { FAKE_NOW } from '@/fake/market';
 import { formatDateline } from '@/lib/format';
 import { DENIED_MESSAGE, turnOnPush } from '@/lib/push';
@@ -129,9 +129,9 @@ export default function Settings() {
 
       <SectionHeading>About</SectionHeading>
       <View style={{ paddingHorizontal: space.side }}>
-        {/* The pages are published with the launch (Phase 9). */}
-        <Button kind="link" label="Privacy policy" onPress={() => Linking.openURL('https://github.com/aarushM923/tidings')} />
-        <Button kind="link" label="Terms" onPress={() => Linking.openURL('https://github.com/aarushM923/tidings')} />
+        <Button kind="link" label="Privacy policy" onPress={() => void Linking.openURL(PRIVACY_URL)} />
+        <Button kind="link" label="Terms" onPress={() => void Linking.openURL(TERMS_URL)} />
+        <Button kind="link" label="Text message terms" onPress={() => void Linking.openURL(SMS_TERMS_URL)} />
       </View>
 
       <View style={{ paddingHorizontal: space.side, paddingTop: 28, gap: 12 }}>

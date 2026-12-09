@@ -1,5 +1,6 @@
 // Every read and write the app makes to Supabase, in one place. Each function throws on a
 // database error; sign-in functions instead return a sentence to show, or null when fine.
+import { REVIEW_EMAIL } from '@/config';
 import { authErrorMessage, NETWORK_MESSAGE } from './authErrors';
 import { PROFILE_COLUMNS, profilePatchToRow, type ProfileRow, rowToProfile } from './profileRow';
 import { supabase } from './supabase';
@@ -13,10 +14,14 @@ export type Listing = Pick<Security, 'symbol' | 'name' | 'kind'>;
 
 // Emails a 6-digit code. New accounts are created only from "Get started" (createUser),
 // and the name goes along so the database can fill in the profile (handle_new_user).
+export const isReviewEmail = (email: string) => email.trim().toLowerCase() === REVIEW_EMAIL;
+
 export async function sendCode(
   email: string,
   opts: { createUser: boolean; name?: string },
 ): Promise<string | null> {
+  // The review account signs in with a password instead (see REVIEW_EMAIL).
+  if (isReviewEmail(email)) return null;
   try {
     const { error } = await supabase().auth.signInWithOtp({
       email,
@@ -33,7 +38,9 @@ export async function sendCode(
 
 export async function verifyCode(email: string, code: string): Promise<string | null> {
   try {
-    const { error } = await supabase().auth.verifyOtp({ email, token: code, type: 'email' });
+    const { error } = isReviewEmail(email)
+      ? await supabase().auth.signInWithPassword({ email: REVIEW_EMAIL, password: code })
+      : await supabase().auth.verifyOtp({ email, token: code, type: 'email' });
     return authErrorMessage(error);
   } catch {
     return NETWORK_MESSAGE;
